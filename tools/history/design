@@ -1,0 +1,170 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PoliView TV • Terminal 02</title>
+<style>
+body{margin:0;background:#010404;height:100dvh;display:grid;place-items:center;overflow:hidden}
+main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;touch-action:none}
+canvas{width:100%;height:100%;display:block}
+main:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,#0003 2px 3px);opacity:var(--crt,.75)}
+</style>
+<main><canvas width=2560 height=1440 aria-label="PoliView TV. Up and Down select, Enter opens, Escape goes back. F2 settings."></canvas></main>
+<script>
+const screenEl=document.querySelector('canvas'),c=screenEl.getContext('2d'),art=new Image()
+c.scale(2,2)
+const glyph={
+A:'080212526268 0565',B:'08005061625303 5364675808',C:'611050',D:'08004062664808',E:'60000868 0464',F:'080060 0454',G:'61501001071858676434',H:'0008 0464 6068',I:'1050 3038 1858',J:'60671807',K:'0008 60046468',L:'000868',M:'0800346068',N:'08006860',O:'1050616718080110',P:'08005061635404',Q:'105061675818070110 4468',R:'08005061635404 3468',S:'615010010314546567581807',T:'0060 3038',U:'000718586760',V:'0004386460',W:'0008356860',X:'0068 0860',Y:'003460 3438',Z:'00600868',
+0:'105061675818070110 1662',1:'123038 1858',2:'0110506163040868',3:'0010506163532364675808',4:'5058 500565',5:'6000035364675808',6:'6150100107185867655404',7:'006028',8:'105061635414030110 1405071858676554',9:'0758586761501001031464',
+'/':'0860','-':'0464','.':'2838',':':'2223 2627','+':'0464 3038','>':'116417','<':'510457','?':'01105061633435 3738','[':'50202858',']':'10505818','=':'0363 0565',"'":'3032','!':'3035 3738','%':'0860 0020220200 4666684846',',':'3729'}
+Object.assign(glyph,{A:'08021250526268 0565',C:'6150100107185867',J:'6067581806',K:'0008 6005 2468',O:glyph[0].split(' ')[0],2:'011050616315060868',3:'005061635424 5465675808',9:'0718586761501001031464',B:'08005061635404 5465675808'})
+glyph.A='080210506268 0565'
+let fg,dim,ink='#040d0e',amber='#ffb442',line,buttons=[]
+function stroke(x,y,X,Y,col=dim,w=1.4){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function txt(str,x,y,h=16,col=fg,space=1.13,bold=.135){
+ c.save();c.translate(x,y);c.scale(h/8,h/8);c.lineWidth=bold*8;c.strokeStyle=col;c.lineJoin='bevel';c.lineCap='square';c.beginPath()
+ for(let a of String(str).toUpperCase()){
+ for(let path of (glyph[a]||'').split(' '))for(let j=0;j<path.length;j+=2)c[j?'lineTo':'moveTo'](+path[j],+path[j+1])
+ c.translate(space*8,0)
+ // Paths use the current transform at each point.
+ }
+ c.stroke();c.restore()
+}
+function plus(x,y){stroke(x-8,y,x+8,y,fg,1.8);stroke(x,y-8,x,y+8,fg,1.8)}
+function rule(y){stroke(46,y,1234,y,fg);for(let x of [46,1234])stroke(x,y-5,x,y+5,fg)}
+function tri(x,y,col=amber){c.fillStyle=col;c.beginPath();c.moveTo(x,y-9);c.lineTo(x+13,y);c.lineTo(x,y+9);c.fill()}
+const pad=n=>String(n).padStart(2,'0'),time=n=>pad(Math.floor(n/60))+':'+pad(Math.floor(n%60))
+const titles=['The signal','Silent orbit','The descent','Surface contact','Dark side','The archive','Below the ice','Return vector','Last transmission','Threshold','Recovery','Homecoming']
+const summaries=['A distress signal reaches a freighter on the edge of mapped space.','The crew boards a station that has been silent for thirty years.','A landing party descends through the clouds to find the source of the signal.','The first survey team follows a set of tracks into the valley.','Power fails as the station enters the shadow of the moon.','A forgotten relay holds the flight logs of the original expedition.','The search moves into the tunnels beneath the ice.','Fuel is running low. The crew must choose a new route home.','One last message arrives as the sun rises over the ridge.','A second ship appears on the edge of the system.','The crew returns to the station to recover the missing recorder.','The last shuttle leaves the surface at dawn.']
+const episodes=titles.map((name,i)=>({name,desc:summaries[i],img:i%9,min:[48,45,52,46,49,44,51,58,47,54,42,46][i],pos:i===2?862:0,seen:i<2,ep:i+1}))
+const movies=['Orbital freight','The surveyor','Deep storage','Second sun','Relay station','Night shift'].map((name,i)=>({name,img:[0,3,6,8,5,4][i],min:90+3*i,pos:i?0:2021,desc:'Science fiction  /  '+(1979+i)}))
+const videos=['Building a lunar base','Walking on basalt','Radio astronomy','Orbital mechanics'].map((name,i)=>({name,img:[4,3,5,7][i],min:12+3*i,desc:'Science and technology'}))
+const group=(name,to,img,desc)=>({name,to,img,desc})
+const pages={
+ home:['Main directory','Select source',[group('Continue watching','recent',2,'Resume unfinished titles.'),group('Local files','local',4,'Browse folders on this device.'),group('Jellyfin','jelly',0,'Movies and series on your media server.'),group('YouTube','youtube',5,'Browse subscriptions.'),group('Settings','setup',4,'Adjust the terminal display.')]],
+ local:['Local files','Folders',[group('Movies','movies',0),group('Series','shows',3)]],
+ jelly:['Jellyfin','Library',[group('Continue watching','recent',2),group('Movies','movies',0),group('TV shows','shows',3)]],
+ shows:['TV shows','Series',[group('Beyond the reach','seasons',2,'A survey crew investigates a lost expedition.')]],
+ seasons:['Beyond the reach','Seasons',[group('Season 01','eps',2,'12 episodes  /  2024')]],
+ eps:['Beyond the reach','Season 01   /   2024',episodes],
+ recent:['Continue watching','Recently played',[]],movies:['Movies','Collection',movies],youtube:['YouTube','Subscriptions',videos],
+ setup:['Settings','Enter to change',['Text size','Phosphor','Scanlines','Glow','Wrap list','Reset defaults'].map((name,i)=>({name,opts:[['Compact','Normal','Large'],['Cyan','Green','Amber','White'],['Off','Low','High'],['Off','Low','High'],['Off','On'],['Reset']][i]}))]
+}
+const defaults=[0,0,1,1,0,0];let prefs=defaults.slice(),stack=[['home',2],['jelly',2],['shows',0],['seasons',0],['eps',2]].map(([id,i])=>({id,i,start:0})),play=null,paused=false
+const state=()=>stack.at(-1),items=()=>pages[state().id][2],item=()=>items()[state().i]
+function hit(x,y,w,h,fn){buttons.push({x,y,w,h,fn})}
+function photo(i,x,y,w,h){
+ if(!art.naturalWidth)return
+ let W=art.width/3,H=art.height/3
+ c.save();c.shadowBlur=0;c.drawImage(art,(i%3)*W+5,Math.floor(i/3)*H+5,W-10,H-10,x,y,w,h);c.restore()
+}
+function scale(x,y,w,it){
+ stroke(x,y,x+w,y,dim,2)
+ for(let i=0;i<=40;i++){let dx=x+w*i/40,l=i%5?3:7;stroke(dx,y-l,dx,y+l,fg)}
+ const p=w*(it.seen?1:(it.pos||0)/(it.min*60))
+ if(p){rect(x,y-3,p,6,amber);c.save();c.translate(x+p,y-22);c.rotate(Math.PI/2);tri(0,0);c.restore()}
+ txt(it.seen?'Watched':it.pos?(play?'':'Resume ')+time(it.pos):'Play',x,y+20,13,amber)
+ txt(time(it.min*60),x+w-74,y+20,13)
+}
+function paragraph(s,x,y,n=41){
+ let row=''
+ for(let v of s.split(' ')){if((row+v).length>n){txt(row,x,y,12,fg,1.04,.115);row='';y+=23}row+=v+' '}
+ txt(row,x,y,12,fg,1.04,.115)
+}
+function draw(){
+ buttons=[];fg=['#a1f8f4','#a0ffa1','#ffcb79','#eeeee6'][prefs[1]];dim=fg+'ac';line=fg+'68'
+ document.querySelector('main').style.setProperty('--crt',[0,.5,1][prefs[2]])
+ c.shadowBlur=0;rect(0,0,1280,720,'#02090a')
+ c.shadowColor=fg+'83';c.shadowBlur=[0,7,16][prefs[3]]
+ if(play){
+ photo(play.img,0,0,1280,720);rect(0,540,1280,180,'#030a0be8')
+ txt(play.name,55,565,18);txt('Demo',1150,565,14,amber);scale(55,623,1170,play)
+ txt(paused?'OK  Play':'OK  Pause',535,672,13);txt('Esc  Back',1090,672,13)
+ hit(1050,645,230,75,back);hit(0,0,1280,720,open);return
+ }
+ pages.recent[2]=[...episodes,...movies,...videos].filter(v=>v.pos&&!v.seen)
+ let s=state(),[title,subtitle,rows]=pages[s.id],n=rows.length
+ s.i=Math.min(s.i,Math.max(0,n-1))
+ const it=item(),hasTime=it?.min,setting=s.id==='setup'
+ for(let x of [26,1254])for(let y of [24,696])plus(x,y)
+ rule(32);rule(86);rule(636);rule(689)
+ for(let x of [319,1074])stroke(x,42,x,76,fg)
+ c.save();c.translate(66,46);c.strokeStyle=fg;c.lineWidth=2.4;c.stroke(new Path2D('M0 27V0H27L45 20L61 0H69L46 28L23 5H6V27Z M6 12H23L28 17H6 M35 0L45 12L55 0'));c.restore()
+ txt('Poliview',151,50,18,fg,1.06,.2)
+ let route=stack.slice(1).map(v=>({eps:'Season 01',shows:'TV shows',seasons:'Series',setup:'Settings'}[v.id]||pages[v.id][0]))
+ if(s.id==='eps')route.splice(-1)
+ let path=route.slice(0,-1).join(' / ')||'Media system'
+ if(path.length>32)path=route.slice(-3,-1).join(' / ')
+ txt(path,699-path.length*9,52,14,fg,1.29)
+ txt(new Date().toTimeString().slice(0,5),1107,50,18)
+ hit(46,32,262,54,home)
+ txt(title,64,122,23,fg,1.12,.17);txt(subtitle,65,164,12,dim,1.24)
+ stroke(64,197,641,197,line)
+ let rh=[37,43,50][prefs[0]],h=[14,16,19][prefs[0]],cap=Math.floor(416/rh)
+ s.start=Math.max(0,Math.min(s.start,n-cap,s.i));if(s.i>=s.start+cap)s.start=s.i-cap+1
+ for(let j=s.start;j<Math.min(n,s.start+cap);j++){
+ let r=rows[j],y=207+(j-s.start)*rh,mid=y+rh/2,sel=j===s.i,col=sel?ink:fg
+ if(sel){rect(60,y+1,586,rh-2,fg);tri(38,mid)}
+ c.save();if(sel)c.shadowBlur=0
+ if(r.seen){stroke(71,mid,76,mid+5,col,2.7);stroke(76,mid+5,86,mid-6,col,2.7)}
+ else if(r.pos&&!sel)rect(74,mid-3,7,7,amber)
+ txt(pad(r.ep||j+1),99,mid-h/2,h,sel?ink:dim)
+ let meta=r.opts?r.opts[prefs[j]]:r.min?r.min+' MIN':'>'
+ let width=meta.length*12
+ txt(r.name,161,mid-h/2,Math.min(h,(450-width)/r.name.length/1.08),col,1.08,sel?.18:.14)
+ txt(meta,626-width,mid-5.5,11,sel?ink:dim,1.09);c.restore()
+ hit(59,y,590,rh,()=>{if(j===s.i)open();else{s.i=j;draw()}})
+ }
+ if(!n)txt('No unfinished titles',65,230,14)
+ if(it){
+ let x=708,y=152,w=510,b=287
+ if(setting){
+ txt(it.name,x,126,19)
+ it.opts.forEach((v,i)=>{if(i===prefs[s.i])tri(x,207+42*i);txt(v,x+30,200+42*i,15,i===prefs[s.i]?fg:dim)})
+ paragraph(['Change the number of rows on screen.','Choose the display colour.','Adjust the horizontal raster.','Set the light around each character.','Jump between the first and last rows.','Restore the original settings.'][s.i],x,425)
+ }else{
+ txt(it.ep?'Episode '+pad(it.ep):it.min?'Preview':'Directory',x,116,12,dim)
+ if(it.seen||it.pos)txt(it.seen?'Seen':'In progress',it.seen?1162:1070,116,12,amber)
+ photo(it.img,x,y,w,b)
+ for(let yy of [y-5,y+b+5]){
+ stroke(x,yy,x+w,yy,dim)
+ for(let i=1;i<30;i++)stroke(x+i*17,yy,x+i*17,yy+(yy<y?-1:1)*(i%5?4:9),dim)
+ for(let xx of [x-6,x+w+6])plus(xx,yy)
+ }
+ for(let xx of [x-6,x+w+6])stroke(xx,y+4,xx,y+b-4,dim)
+ if(hasTime)scale(x,481,w,it)
+ else txt(it.name,x,475,17)
+ paragraph(it.desc||pages[it.to][0]+' / '+pages[it.to][2].length+' items',x,538)
+ }}
+ let action=setting?'Change':!it?'Back':it.to?'Open':it.pos?'Resume':'Play'
+ for(let xx of [330,614,889,1065])stroke(xx,648,xx,677,dim)
+ for(let [x,key,label,fn] of [[71,'','Select',null],[361,'OK',action,open],[646,'Esc',stack.length===1?'Home':'Back',back],[914,'F2','Setup',settings]]){
+ if(!key){for(let k=0;k<2;k++){let X=x+k*44,D=k?1:-1;stroke(X,662-D*9,X,662+D*9,fg,2);for(let d of [-1,1])stroke(X,662+D*9,X+d*7,662+D*2,fg,2);hit(X-21,637,43,51,()=>move(D))}txt(label,x+87,656,13)}
+ else{txt(key,x,656,13);txt(label,x+key.length*15+17,656,13,dim);hit(x-13,637,(key.length+label.length)*15+45,50,fn)}
+ }
+ txt(pad(n?s.i+1:0)+' / '+pad(n),1100,656,13)
+}
+function move(d){
+ if(play){play.pos=Math.min(play.min*60-1,Math.max(0,play.pos+10*d));draw();return}
+ let s=state(),n=items().length;if(!n)return
+ s.i=prefs[4]?(s.i+d+n)%n:Math.max(0,Math.min(n-1,s.i+d));draw()
+}
+function enter(id){stack.push({id,i:id==='eps'?Math.max(0,episodes.findIndex(e=>!e.seen)):0,start:0});draw()}
+function open(){
+ if(play){paused=!paused;draw();return}
+ let v=item(),i=state().i
+ if(!v)return back()
+ if(v.opts){if(i===5)prefs=defaults.slice();else prefs[i]=(prefs[i]+1)%v.opts.length}
+ else if(v.to)return enter(v.to)
+ else{play=v;play.seen=false;play.pos=play.pos||0;paused=false}
+ draw()
+}
+function home(){play=null;stack.length=1;draw()}
+function back(){if(play)play=null;else if(stack.length>1)stack.pop();else state().i=0;draw()}
+function settings(){if(!play)state().id==='setup'?back():enter('setup')}
+const keys={ArrowUp:()=>move(-1),ArrowDown:()=>move(1),ArrowLeft:()=>play?move(-1):back(),ArrowRight:()=>play?move(1):open(),Enter:open,' ':open,Escape:back,Backspace:back,F2:settings,Home:home,End:()=>move(items().length-state().i-1),f:()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('main').requestFullscreen?.()}
+addEventListener('keydown',e=>{if(!Object.hasOwn(keys,e.key)||e.ctrlKey||e.altKey)return;e.preventDefault();if(!e.repeat||e.key.startsWith('Arrow'))keys[e.key]()})
+function target(e){let r=screenEl.getBoundingClientRect(),x=(e.clientX-r.left)*1280/r.width,y=(e.clientY-r.top)*720/r.height;return buttons.find(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h)}
+screenEl.onmousemove=e=>screenEl.style.cursor=target(e)?'pointer':'default'
+screenEl.onclick=e=>target(e)?.fn()
+let wheel=0;screenEl.onwheel=e=>{wheel+=e.deltaY;if(Math.abs(wheel)>=45){move(Math.sign(wheel));wheel=0}}
+setInterval(()=>{if(play&&!paused&&++play.pos>=play.min*60){play.seen=true;play.pos=0;play=null}draw()},1000)
+art.onload=draw;art.src='data:image/png;base64,IMAGE_DATA';draw()
+</script></html>

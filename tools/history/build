@@ -1,0 +1,3 @@
+import base64,glob
+s=open('tools/history/design').read().replace('IMAGE_DATA',base64.b64encode(open(glob.glob('concepts/05-scene-sheet.png')[0],'rb').read()).decode())
+open('archive/PoliView-Terminal.html','w').write(s)
