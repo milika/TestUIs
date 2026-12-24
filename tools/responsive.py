@@ -10,16 +10,17 @@ def span(a,b,t):
  global s
  i=s.index(a);j=s.index(b,i)
  s=s[:i]+t+s[j:]
-rep("Cinematic 09","Cinematic 10")
+rep("Cinematic 09","Cinematic 11")
 span("body{","canvas{","""html,body{margin:0;background:#010404;height:100%;overflow:hidden}
 body{height:100dvh;display:flex;flex-flow:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 main{position:relative;flex:1;min-height:0;touch-action:none}
 nav{display:none}
 @media (any-pointer:coarse),(max-width:700px){
- nav{display:grid;flex:none;grid-template-columns:1fr 1fr 1.25fr 1fr 1fr;gap:clamp(4px,1vw,10px);background:#07100c;border-top:1px solid #334136;padding:8px 10px calc(8px + env(safe-area-inset-bottom));color:var(--key,#bdffad)}
+ nav{display:grid;flex:none;grid-template-columns:1.1fr 1fr 1fr 1.2fr 1fr 1fr;gap:clamp(4px,1vw,10px);background:#07100c;border-top:1px solid #334136;padding:8px 10px calc(8px + env(safe-area-inset-bottom));color:var(--key,#bdffad)}
+ nav.playing{grid-template-columns:1fr 1fr 1.25fr 1fr 1fr}
  button{color:inherit;background:#101b16;border:1px solid #405148;border-radius:4px;font:600 clamp(12px,3.4vw,16px) monospace;min-width:0;padding:0;height:clamp(48px,7dvh,64px);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
- button:nth-child(3),button:active{color:#061008;background:var(--key,#bdffad)}
- button:nth-child(3):active{filter:brightness(.72)}
+ button.primary,button:active{color:#061008;background:var(--key,#bdffad)}
+ button.primary:active{filter:brightness(.72)}
  button.arrow{font-size:26px}
  button:focus-visible{outline:2px solid white}
 }
@@ -28,7 +29,7 @@ nav{display:none}
 rep("initial-scale=1","initial-scale=1,viewport-fit=cover")
 rep('</main>',"""</main>
 <nav aria-label="Touch controls">
-<button>BACK</button><button class="arrow">↑</button><button>OK</button><button class="arrow">↓</button><button>INFO</button>
+<button>BACK</button><button class="arrow">←</button><button class="arrow">↑</button><button class="primary">OK</button><button class="arrow">↓</button><button class="arrow">→</button>
 </nav>""")
 rep('c.scale(2,2)',"""const remote=document.querySelector('nav'),pads=Array.from(remote.children)
 let W=1280,H=720,portrait=false,touch=false
@@ -48,11 +49,16 @@ function resize(){
 function updateRemote(){
  if(!touch)return
  remote.style.setProperty('--key',fg)
- const labels=play?['BACK','−10s',paused?'PLAY':'PAUSE','+10s','FULL']:['BACK','↑','OK','↓',state().id==='setup'?'DONE':item()?.min?'INFO':'SET']
+ remote.classList.toggle('playing',!!play)
+ const labels=play?['BACK','← 10s',paused?'PLAY':'PAUSE','10s →','FULL']:['BACK','←','↑','OK','↓','→']
+ const names=play?['Back','Rewind ten seconds',labels[2],'Forward ten seconds','Fullscreen']:['Back','Left, go back','Up','OK','Down','Right, open']
  pads.forEach((b,i)=>{
+  b.hidden=i>=labels.length
+  if(b.hidden)return
   if(b.textContent!==labels[i])b.textContent=labels[i]
-  b.classList.toggle('arrow',!play&&(i===1||i===3))
-  b.setAttribute('aria-label',play?['Back','Rewind ten seconds',labels[2],'Forward ten seconds','Fullscreen'][i]:['Back','Up','OK','Down',labels[4]][i])
+  b.classList.toggle('arrow',!play&&i!==0&&i!==3)
+  b.classList.toggle('primary',i===(play?2:3))
+  b.setAttribute('aria-label',names[i])
  })
 }
 """)
@@ -123,12 +129,11 @@ rep("document.querySelector('main').requestFullscreen?.()","document.documentEle
 rep("x=(e.clientX-r.left)*1280/r.width,y=(e.clientY-r.top)*720/r.height","x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height")
 rep("setInterval(()=>{if(play", """function tap(i){
  cancelNumber()
+ if(!play)return keys[['Escape','ArrowLeft','ArrowUp','Enter','ArrowDown','ArrowRight'][i]]()
  if(i===0)return back()
- if(i===1||i===3)return move(i===1?-1:1,!!play)
+ if(i===1||i===3)return move(i===1?-1:1,true)
  if(i===2){exitFocus=false;return activate()}
- if(play)return keys.f()
- if(state().id==='setup'||!item()?.min)return settings()
- keys.i()
+ if(i===4)return keys.f()
 }
 let repeatTimer,held=false
 function stopRepeat(){clearTimeout(repeatTimer)}
@@ -136,7 +141,7 @@ pads.forEach((button,i)=>{
  button.addEventListener('click',e=>{if(!held||!e.detail)tap(i);held=false;button.blur()})
  button.onpointerdown=e=>{
   held=false;stopRepeat()
-  if(i!==1&&i!==3)return
+  if(!(play?[1,3]:[2,4]).includes(i))return
   button.setPointerCapture(e.pointerId)
   const repeat=()=>{held=true;tap(i);repeatTimer=setTimeout(repeat,120)}
   repeatTimer=setTimeout(repeat,400)
@@ -154,4 +159,10 @@ rep('h=(portrait?[20,22,24]', 'h=(short?[23,25,27]:portrait?[20,22,24]')
 rep(':[390,437,470][prefs[0]]',':short?Math.min(550,W*.43):[390,437,470][prefs[0]]')
 rep('const h=i?17:19','const h=i?(touch&&!portrait?20:17):19')
 rep('if(info[id])txt','if(info[id]&&!(touch&&!portrait&&id==="eps"))txt')
+rep(' I toggles the synopsis.',' Left goes back. Right opens.')
+rep('let details=false','')
+span(' const y=details&&v.min?', ' const offset=x+w/2', ' const y=570\n')
+rep('H-(details&&hasTime?275:184)','H-184')
+rep(',hasTime=it?.min','')
+rep('i:()=>{if(!play){details=!details;draw()}},','')
 (base/'docs/index.html').write_text(s)
