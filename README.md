@@ -1,6 +1,6 @@
 # TestUIs
 
-PoliView TV interface experiments. Open [Cinematic v9](docs/index.html) locally in a desktop browser. All artwork, fonts and sample data are embedded. The player simulates playback. It does not connect to a media server.
+PoliView TV interface experiments. Open [Cinematic v10](docs/index.html) locally in a desktop browser. All artwork, fonts and sample data are embedded. The player simulates playback. It does not connect to a media server.
 
 ![Cinematic episode browser](previews/cinema.png)
 
@@ -19,17 +19,21 @@ PoliView TV interface experiments. Open [Cinematic v9](docs/index.html) locally 
 
 ## Files
 
-- [Archive](archive/) holds the standalone HTML versions, including the intermediate v7 build.
+- [Archive](archive/) holds the standalone HTML versions through v9, including the intermediate v7 build.
 - [Concepts](concepts/) holds the nine original generated images, including the background and scene sheet.
 - [Previews](previews/) contains browser and canvas test renders.
-- [Tools](tools/) contains the v9 generator and a browser smoke test.
+- [Tools](tools/) contains the v9 and responsive v10 generators and a browser smoke test.
 
 ## GitHub Pages
 
-Publish only the `docs` directory from the default branch. It contains the Cinematic v9 standalone page and a .nojekyll marker. The site and all its embedded resources are public when published. Keep the repository private.
+Publish only the `docs` directory from the default branch. It contains the Cinematic v10 standalone page and a .nojekyll marker. The site and all its embedded resources are public when published. Keep the repository private.
 
 Font attribution and terms are embedded in the HTML. The sample artwork and fonts are for prototype evaluation. Review the font terms before distributing a product.
 
-Run `python tools/cinematic.py` from the repository root to regenerate the Pages file from v8 and the clean background. For a quick test with Python Playwright installed, run `python tools/smoke.py`. Set `CHROME_BIN` to use a specific Chromium executable.
+Run `python tools/responsive.py` from the repository root to regenerate the Pages file from the archived v9 page. For a quick test with Python Playwright installed, run `python tools/smoke.py`. Set `CHROME_BIN` to use a specific Chromium executable.
 
 The earlier build steps are preserved in `tools/history` and use files from `fonts`. The standalone HTML files need no build step.
+
+On narrow screens and touch devices, a separate control bar sits below the canvas. Hold either arrow to scroll. During playback the arrows become ten-second seek controls. The artwork fills the available space with proportional cropping.
+
+For a browser-free layout test, install @napi-rs/canvas and run `node tools/layout.cjs` from the repository root.
