@@ -1,8 +1,8 @@
 # TestUIs
 
-PoliView TV interface experiments. Open [Cinematic v11](docs/index.html) locally in a desktop browser. All artwork, fonts and sample data are embedded. The player simulates playback. It does not connect to a media server.
+PoliView TV interface experiments. Open [Amber v12](docs/index.html) with stills.js alongside it. Select an episode in the tree or click a thumbnail twice to preview it. The player simulates playback. It does not connect to a media server.
 
-![Cinematic episode browser](previews/cinema.png)
+![Amber episode browser](previews/amber.png)
 
 ## Controls
 
@@ -11,7 +11,7 @@ PoliView TV interface experiments. Open [Cinematic v11](docs/index.html) locally
 | Up / Down | Move through menu items and the expanded path |
 | Enter | Open, play, pause or confirm |
 | Escape / Backspace | Return one level |
-| 01–12 | Activate a numbered item |
+| 01–24 | Activate a numbered item |
 | Home / End | Jump to the root or Go Back |
 | Left / Right | Go back or open the selection. During playback, seek ten seconds backward or forward. |
 | F | Toggle fullscreen |
@@ -19,18 +19,20 @@ PoliView TV interface experiments. Open [Cinematic v11](docs/index.html) locally
 
 ## Files
 
-- [Archive](archive/) holds the standalone HTML versions through v9, including the intermediate v7 build.
+- [Archive](archive/) holds the standalone HTML versions through v11, including the intermediate v7 build.
 - [Concepts](concepts/) holds the nine original generated images, including the background and scene sheet.
 - [Previews](previews/) contains browser and canvas test renders.
-- [Tools](tools/) contains the v9 and responsive v11 generators and a browser smoke test.
+- [Tools](tools/) contains the v9, responsive v11 and amber v12 generators and a browser smoke test.
 
 ## GitHub Pages
 
-Publish only the `docs` directory from the default branch. It contains the Cinematic v11 standalone page and a .nojekyll marker. The site and all its embedded resources are public when published. Keep the repository private.
+Publish only the `docs` directory from the default branch. It contains the Amber v12 page, stills.js and a .nojekyll marker. The site and all its embedded resources are public when published. Keep the repository private.
 
 Font attribution and terms are embedded in the HTML. The sample artwork and fonts are for prototype evaluation. Review the font terms before distributing a product.
 
-Run `python tools/responsive.py` from the repository root to regenerate the Pages file from the archived v9 page. For a quick test with Python Playwright installed, run `python tools/smoke.py`. Set `CHROME_BIN` to use a specific Chromium executable.
+Run `python tools/amber.py` to rebuild the page from the v11 archive and tools/gallery.js. The previous generators target older versions.
+
+Episode metadata comes from [TVmaze](https://www.tvmaze.com/api) under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). The selected fields and episodes are redistributed under the same terms. Each entry in docs/stills.js links to its episode and original image. Stills belong to their respective owners. Times are scheduled durations. NCIS season 16 opens at episode 24 to demonstrate the full grid.
 
 The earlier build steps are preserved in `tools/history` and use files from `fonts`. The standalone HTML files need no build step.
 

@@ -1,14 +1,14 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PoliView TV • Cinematic 11</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PoliView TV • Amber 12</title>
 <style>
 html,body{margin:0;background:#010404;height:100%;overflow:hidden}
 body{height:100dvh;display:flex;flex-flow:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 main{position:relative;flex:1;min-height:0;touch-action:none}
 nav{display:none}
 @media (any-pointer:coarse),(max-width:700px){
- nav{display:grid;flex:none;grid-template-columns:1.1fr 1fr 1fr 1.2fr 1fr 1fr;gap:clamp(4px,1vw,10px);background:#07100c;border-top:1px solid #334136;padding:8px 10px calc(8px + env(safe-area-inset-bottom));color:var(--key,#bdffad)}
+ nav{display:grid;flex:none;grid-template-columns:1.1fr 1fr 1fr 1.2fr 1fr 1fr;gap:clamp(4px,1vw,10px);background:#181213;border-top:1px solid #703d24;padding:8px 10px calc(8px + env(safe-area-inset-bottom));color:var(--key,#bdffad)}
  nav.playing{grid-template-columns:1fr 1fr 1.25fr 1fr 1fr}
- button{color:inherit;background:#101b16;border:1px solid #405148;border-radius:4px;font:600 clamp(12px,3.4vw,16px) monospace;min-width:0;padding:0;height:clamp(48px,7dvh,64px);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
- button.primary,button:active{color:#061008;background:var(--key,#bdffad)}
+ button{color:inherit;background:#241915;border:1px solid #97512a;border-radius:4px;font:600 clamp(12px,3.4vw,16px) monospace;min-width:0;padding:0;height:clamp(48px,7dvh,64px);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+ button.primary,button:active{color:#181213;background:var(--key,#bdffad)}
  button.primary:active{filter:brightness(.72)}
  button.arrow{font-size:26px}
  button:focus-visible{outline:2px solid white}
@@ -770,6 +770,7 @@ IN THE FONT SOFTWARE.
 <nav aria-label="Touch controls">
 <button>BACK</button><button class="arrow">←</button><button class="arrow">↑</button><button class="primary">OK</button><button class="arrow">↓</button><button class="arrow">→</button>
 </nav>
+<script src="stills.js"></script>
 <script>
 const screenEl=document.querySelector('canvas'),c=screenEl.getContext('2d'),art=new Image()
 const remote=document.querySelector('nav'),pads=Array.from(remote.children)
@@ -779,8 +780,8 @@ function resize(){
  if(!width||!height)return
  touch=remote.offsetHeight>0
  const aspect=width/height
- portrait=aspect<1.33
- H=portrait?Math.max(980,610/aspect):Math.max(720,1240/aspect)
+ portrait=aspect<1.22
+ H=portrait?Math.max(980,610/aspect):Math.max(800,1440/aspect)
  W=H*aspect
  const ratio=Math.min(window.devicePixelRatio||1,3840/width,3840/height)
  screenEl.width=Math.round(width*ratio);screenEl.height=Math.round(height*ratio)
@@ -915,7 +916,7 @@ const pages={
  subs:['Subscriptions','YouTube',[videos[2],videos[1],videos[0]]],
  setup:['Settings','Enter to change',['Text size','Phosphor','Scanlines','Glow','Wrap list','Font','Custom font','Reset defaults'].map((name,i)=>({name,opts:[['Compact','Normal','Large'],['Cyan','Green','Amber','White'],['Off','Low','High'],['Off','Low','High'],['Off','On'],fontNames,['Load'],['Reset']][i]}))]
 }
-const defaults=[0,1,1,1,1,9,0,0];let prefs=defaults.slice(),stack=[['home',2],['jelly',2],['shows',0],['seasons',0],['eps',2]].map(([id,i])=>({id,i,start:0})),play=null,paused=false
+const defaults=[0,2,1,0,1,9,0,0];let prefs=defaults.slice(),stack=[['home',0]].map(([id,i])=>({id,i,start:0})),play=null,paused=false
 const fontKey='poliview.cinematic.font'
 try{prefs[5]=Math.max(0,fontNames.indexOf(localStorage.getItem(fontKey)||'VCR OSD Mono'))}catch{}
 fontStore().then(async r=>{
@@ -1020,13 +1021,203 @@ function caption(v){
  }else paragraph(v.desc||'',x,626,Math.floor(w/12.6))
  c.restore()
 }
+// One cursor drives both the tree and the contact sheet.
+let section='Jellyfin', category='Shows', season=0, expanded=true, opened=true
+let selected=23, focus='e23', feed=0
+const shows=series.filter((s,i)=>series.findIndex(t=>t.name===s.name)===i)
+const feeds=['Continue watching','Recommended','Shorts','Subscriptions']
+const tabs=['Home','Jellyfin','YouTube','Settings']
+const browsing=()=>!play&&state().id!=='setup'
+const tv=()=>section==='Jellyfin'&&category==='Shows'
+const media=()=>tv()?series[season].eps:section==='YouTube'?
+ [[...videos,...shorts].filter(v=>v.pos&&!v.seen),pages.recommended[2],shorts,pages.subs[2]][feed]:
+ section==='Home'?[...series.flatMap(s=>s.eps),...movies,...videos,...shorts].filter(v=>v.pos&&!v.seen):movies
+function selectTab(tab){
+ if(tab==='Settings')return settings()
+ if(tab==='Shows'||tab==='Movies'){category=tab;tab='Jellyfin'}
+ section=tab
+ opened=expanded=true
+ selected=0;focus=section==='Home'?'Shows':media().length?'e0':'back'
+ draw()
+}
+function selectSeason(i){
+ season=i;opened=expanded=true;selected=0;focus='e0';draw()
+}
+function selectEpisode(i,start=true){
+ const v=media()[i];if(!v)return
+ selected=i;focus='e'+i;opened=expanded=true
+ if(start){play=v;paused=exitFocus=false;play.pos||=0;play.seen=false}
+ draw()
+}
+function rowsFor(list){
+ const rows=[]
+ function add(id,label,fn,level=0,open=null,v=null){rows.push({id,label,fn,level,open,v})}
+ function entries(level){
+  list.forEach((v,i)=>add('e'+i,tv()?'EPISODE '+pad(v.ep):v.name,()=>selectEpisode(i),level,null,v))
+ }
+ if(tv()){
+  const current=series[season]
+  shows.forEach((show,j)=>{
+   const active=show.name===current.name&&expanded
+   add('s'+j,show.name+' '+show.year,()=>{
+    if(!active)return selectSeason(series.indexOf(show))
+    expanded=false;focus='s'+j;draw()
+   },0,active)
+   if(!active)return
+   series.forEach((s,k)=>{
+    if(s.name!==show.name)return
+    const visible=k===season&&opened
+    add('t'+k,'Season '+s.season,()=>{
+     if(!visible)return selectSeason(k)
+     opened=false;focus='t'+k;draw()
+    },1,visible)
+    if(visible)entries(2)
+   })
+  })
+ }else if(section==='YouTube'){
+  feeds.forEach((name,i)=>{
+   add('f'+i,name,()=>{feed=i;selected=0;focus=media().length?'e0':'f'+i;draw()},0,i===feed)
+   if(i===feed)entries(1)
+  })
+ }else if(section==='Home'){
+  for(const name of ['Shows','Movies','YouTube','Settings'])add(name,name,()=>selectTab(name),0,false)
+  entries(1)
+ }else entries(0)
+ add('back','Go back',galleryBack)
+ return rows
+}
+function galleryBack(){
+ if(tv()&&expanded){
+  if(opened){opened=false;focus='t'+season}
+  else{expanded=false;focus='s'+shows.findIndex(s=>s.name===series[season].name)}
+  return draw()
+ }
+ selectTab(section==='Home'?'Shows':'Home')
+}
+function navigate(d){
+ const rows=rowsFor(media()),n=rows.length
+ let i=rows.findIndex(r=>r.id===focus)+d
+ i=prefs[4]?(i+n)%n:Math.max(0,Math.min(i,n-1))
+ focus=rows[i].id
+ if(rows[i].v)selected=+focus.slice(1)
+ draw()
+}
+const images=new Map()
+function frame(v,x,y,w,h){
+ if(!v.still)return photo(v.img,x,y,w,h)
+ let img=images.get(v.src)
+ if(!img){
+  img=new Image();images.set(v.src,img);img.onload=draw;img.src=v.still
+ }
+ if(!img.naturalWidth)return
+ const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale
+ c.save();c.shadowBlur=0
+ c.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);c.restore()
+}
+function gallery(){
+ const bg='#181213',gold=fg,orange=prefs[1]===2?'#cd723c':fg+'ab',hot=prefs[1]===2?'#fff440':fg
+ const narrow=W<1020,p=narrow?14:32,bar=narrow?49:86,top=narrow?118:167
+ const bottom=H-(narrow?15:54),side=narrow?Math.min(288,W*.39):Math.min(375,W*.246)
+ const x=p+side+(narrow?12:32),width=W-p-x
+ const fontScale=1+prefs[0]*.09
+ function label(str,a,b,size,col,max,align='left'){
+  str=String(str)
+  const face=prefs[5]
+  if(face===0){
+   const h=Math.min(size*.72,max/(str.length*1.06))
+   txt(str,a-(align==='center'?.5:align==='right'?1:0)*h*1.06*str.length,b-h/2,h,col,1.06)
+   return
+  }
+  c.save();c.font=weights[face]+' '+size+'px PV'+face+',monospace'
+  c.textBaseline='middle';c.textAlign=align;c.fillStyle=col
+  c.fillText(str,a,b,Math.max(1,max));c.restore()
+ }
+ function box(a,b,w,h,color,l=2.5){c.lineWidth=l;c.strokeStyle=color;c.strokeRect(a,b,w,h)}
+ rect(0,0,W,H,bg)
+ label('POLIVIEWTV 2.2.0  © 2026 UNDEAD PIXEL',p,bar*.49,narrow?22:32,orange,W-2*p)
+ stroke(p,bar,W-p,bar,orange,2.5)
+ function tabRow(names,a,y,w,h,active){
+  let pos=a
+  const total=names.reduce((sum,s)=>sum+s.length+2,0)
+  for(const name of names){
+   const tw=w*(name.length+2)/total,col=name===active?hot:orange
+   box(pos,y,tw,h,col)
+   label(name.toUpperCase(),pos+tw/2,y+h/2,narrow?24:37,col,tw-16,'center')
+   hit(pos,y,tw,h,()=>selectTab(name));pos+=tw
+  }
+  if(names.includes(active)){
+   const i=names.indexOf(active)
+   box(a+w*names.slice(0,i).reduce((sum,s)=>sum+s.length+2,0)/total,y,w*(active.length+2)/total,h,hot)
+  }
+ }
+ tabRow(['Shows','Movies'],p,narrow?78:111,side,narrow?40:56,section==='Jellyfin'?category:'')
+ tabRow(tabs,W-p-Math.min(width,804),narrow?78:111,Math.min(width,804),narrow?40:56,section)
+ box(p,top,side,bottom-top,gold);box(x,top,width,bottom-top,gold)
+ const list=media(),rows=rowsFor(list)
+ selected=Math.max(0,Math.min(selected,list.length-1))
+ if(!rows.some(r=>r.id===focus))focus=list.length?'e'+selected:'back'
+ const rh=(narrow?30:24.4)*fontScale,indent=narrow?17:21
+ const visible=Math.floor((bottom-top-20)/rh),index=rows.findIndex(r=>r.id===focus)
+ let first=Math.max(0,Math.min(index-Math.floor(visible*.55),rows.length-visible))
+ const path=[]
+ if(tv()&&expanded&&first>0){
+  const parent=rows.findIndex(r=>r.id==='s'+shows.findIndex(s=>s.name===series[season].name))
+  const child=rows.findIndex(r=>r.id==='t'+season)
+  if(parent<first&&index>=parent)path.push(rows[parent])
+  if(opened&&child<first&&index>=child)path.push(rows[child])
+ }
+ first=Math.max(first,index-visible+path.length+1)
+ const shown=path.concat(rows.slice(first,first+visible-path.length))
+ shown.forEach((r,i)=>{
+  const y=top+13+rh*(i+.5),a=p+8+indent*r.level,on=r.id===focus
+  const start=a+(r.open===null&&!r.level?0:narrow?16:18),right=p+side-11
+  if(r.open!==null){
+   c.save();c.translate(a+7,y);if(r.open)c.rotate(Math.PI/2);tri(-6,0,gold);c.restore()
+  }else if(r.level){
+   stroke(a,y-rh/2,a,y+(shown[i+1]?.level===r.level?rh/2:0),orange)
+   stroke(a,y,start-1,y,orange)
+  }
+  if(on)rect(start-1,y-rh/2,right-start+1,rh,hot)
+  const color=on?bg:gold,mark=r.v?.pos||r.v?.seen
+  if(mark){c.fillStyle=color;c.beginPath();c.arc(right-10,y,4,0,Math.PI*2);c.fill()}
+  const size=(narrow?21:25)*fontScale,avail=right-start-8-(mark?16:0)
+  let title=r.label.toUpperCase(),limit=Math.floor(avail/(size*.596))
+  if(title.length>limit)title=title.slice(0,limit-3)+'...'
+  label(title,start+4,y,size,color,avail)
+  hit(p+2,y-rh/2,side-4,rh,r.fn)
+ })
+ const s=series[season],title=tv()?s.name+' '+s.year+' / SEASON '+s.season:section==='Home'?'Continue watching':section==='YouTube'?feeds[feed]:'Movies'
+ const margin=narrow?12:29,gy=top+(narrow?50:58),gw=width-margin*2
+ label(title.toUpperCase(),x+margin,top+(narrow?25:29),narrow?25:37,gold,gw-(digits?50:0))
+ if(digits)label(digits,W-p-margin,top+26,25,hot,50,'right')
+ if(!list.length)return label('NO ITEMS',x+margin,gy+24,21,orange,gw)
+ const cols=Math.max(1,Math.round(gw/(narrow?330:318))),gap=narrow?14:20
+ const cw=(gw-gap*(cols-1))/cols,area=bottom-gy-6
+ const lines=Math.max(1,Math.round(area/(cw*9/16+34)))
+ const pitch=Math.min(area/lines,cw*9/16+42),ch=pitch-34
+ const page=Math.min(Math.floor(selected/(cols*lines))*cols*lines,Math.max(0,Math.ceil(list.length/cols)-lines)*cols)
+ list.slice(page,page+cols*lines).forEach((v,j)=>{
+  const i=page+j,a=x+margin+j%cols*(cw+gap),b=gy+Math.floor(j/cols)*pitch
+  frame(v,a,b,cw,ch)
+  const fade=c.createLinearGradient(0,b+ch*.58,0,b+ch)
+  fade.addColorStop(0,'#0000');fade.addColorStop(1,'#050202ea')
+  rect(a,b+ch*.58,cw,ch*.42,fade)
+  if(v.ep)label('EPISODE '+pad(v.ep),a+cw/2,b+ch-19,Math.min(31,cw*.108),gold,cw-10,'center')
+  const caption=pad(i+1)+'. '+v.name,cap=Math.min(20,cw/14.5),len=Math.floor((cw-50)/(cap*.61))
+  label(caption.length>len?caption.slice(0,len-3)+'...':caption,a,b+ch+14,cap,gold,cw-49)
+  label(v.min+'m',a+cw,b+ch+14,cap,orange,46,'right')
+  if(i===selected&&focus==='e'+i)box(a-2,b-2,cw+4,ch+4,hot,6)
+  hit(a,b,cw,ch+26,()=>selectEpisode(i,focus==='e'+i))
+ })
+}
+
 function draw(){
- buttons=[];fg=['#a1f8f4','#bdffad','#ffcb79','#eeeee6'][prefs[1]];dim=fg+'dd';line=fg+'68'
+ buttons=[];fg=['#a1f8f4','#bdffad','#ffcf3d','#eeeee6'][prefs[1]];dim=fg+'dd';line=fg+'68'
  document.querySelector('main').style.setProperty('--crt',[0,.32,.85][prefs[2]])
  updateRemote();c.shadowBlur=0;rect(0,0,W,H,'#02090a')
  c.shadowColor=fg+'83';c.shadowBlur=[0,7,16][prefs[3]]
  if(play){
- photo(play.img,0,0,W,H)
+ frame(play,0,0,W,H)
  const shade=c.createLinearGradient(0,H-310,0,H)
  shade.addColorStop(0,'#02060500');shade.addColorStop(1,'#020605fa')
  rect(0,H-310,W,310,shade)
@@ -1045,6 +1236,7 @@ function draw(){
  }
  hit(0,0,W,H,()=>{exitFocus=false;activate()});return
  }
+ if(browsing())return gallery()
  pages.ytresume[2]=[...videos,...shorts].filter(v=>v.pos&&!v.seen)
  pages.recent[2]=[...episodes,...movies,...videos,...shorts].filter(v=>v.pos&&!v.seen)
  let s=state(),rows=items(),n=rows.length-1
@@ -1116,20 +1308,10 @@ function draw(){
  }else{
  caption(it)
  }}
- let action=branch>=0?"Open":it.up?"Go back":setting?(s.i===6?'Load':'Change'):!it?'Back':it.to?'Open':it.pos?'Resume':'Play'
- if(touch){
-  if(digits)txt('Select '+digits,30,H-22,12,amber)
-  txt(branch>=0?'Level '+pad(branch):it.up?'Return':pad(s.i+1)+' / '+pad(n),W-125,H-22,12)
-  return
- }
- c.save();c.translate(0,H-695)
- for(let [x,key,label,fn] of [[42,'','Select',null],[251,'OK',action,activate]]){
- if(!key){for(let k=0;k<2;k++){let X=x+k*44,D=k?1:-1;stroke(X,662-D*9,X,662+D*9,fg,2);for(let d of [-1,1])stroke(X,662+D*9,X+d*7,662+D*2,fg,2);hit(X-21,H-58,43,51,()=>move(D))}txt(label,x+87,656,13)}
- else{txt(key,x,656,13);txt(label,x+key.length*15+17,656,13,dim);hit(x-13,H-58,(key.length+label.length)*15+45,50,fn)}
- }
- if(digits)txt('Select  '+digits+'-',W-310,656,13,amber);txt(branch>=0?'Level '+pad(branch):it.up?'Return':pad(s.i+1)+' / '+pad(n),W-141,656,13);c.restore()
+
 }
 function move(d,seek=false){
+ if(browsing())return navigate(d)
  if(play&&!seek){exitFocus=!exitFocus;draw();return}
  if(play){play.pos=Math.min(play.min*60-1,Math.max(0,play.pos+10*d));draw();return}
  let s=state(),n=items().length,depth=stack.length
@@ -1147,6 +1329,7 @@ function enter(id){
  branch=-1;draw()
 }
 function activate(){
+ if(browsing())return rowsFor(media()).find(r=>r.id===focus)?.fn()
  if(play){if(exitFocus)return back();paused=!paused;draw();return}
  if(branch>=0){if(item()?.up)state().i=state().last||0;return jump(branch)}
  let v=item(),i=state().i
@@ -1161,8 +1344,9 @@ function activate(){
  else{exitFocus=false;play=v;play.seen=false;play.pos=play.pos||0;paused=false}
  draw()
 }
-function home(){play=null;jump(0)}
+function home(){play=null;stack.length=1;branch=-1;selectTab("Home")}
 function back(){
+ if(browsing())return galleryBack()
  if(!play&&state().i===items().length-1)state().i=state().last||0
  if(play){play=null;draw()}
  else if(branch>=0){branch=-1;draw()}
@@ -1170,12 +1354,13 @@ function back(){
  else{state().i=0;draw()}
 }
 function settings(){if(!play)state().id==='setup'?back():enter('setup')}
-const keys={ArrowUp:()=>move(-1),ArrowDown:()=>move(1),ArrowLeft:()=>play?move(-1,true):back(),ArrowRight:()=>play?move(1,true):activate(),Enter:activate,' ':activate,Escape:back,Backspace:back,F2:settings,Home:home,End:()=>{if(!play&&items().length){branch=-1;state().i=items().length-1;draw()}},f:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
+const keys={ArrowUp:()=>move(-1),ArrowDown:()=>move(1),ArrowLeft:()=>play?move(-1,true):back(),ArrowRight:()=>play?move(1,true):activate(),Enter:activate,' ':activate,Escape:back,Backspace:back,F2:settings,Home:home,End:()=>{if(browsing()){focus="back";return draw()}if(!play&&items().length){branch=-1;state().i=items().length-1;draw()}},f:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
 let digits='',timer
 function cancelNumber(){clearTimeout(timer);digits=''}
 function commitNumber(){
  const id=Number(digits)
  cancelNumber()
+ if(browsing())return selectEpisode(id-1)
  if(play||id<1||id>=items().length){draw();return}
  branch=-1
  state().i=id-1
@@ -1185,7 +1370,7 @@ function commitNumber(){
 function number(k){
  clearTimeout(timer)
  digits+=k
- const count=items().length-1
+ const count=browsing()?media().length:items().length-1
  if(digits.length===2||Number(digits)*10>count)return commitNumber()
  timer=setTimeout(commitNumber,750)
  draw()
