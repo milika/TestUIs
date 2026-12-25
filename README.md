@@ -41,3 +41,11 @@ The earlier build steps are preserved in `tools/history` and use files from `fon
 On narrow screens and touch devices, a separate control bar sits below the canvas. Hold Up or Down to scroll. Press Back to enable Left and Right on the top menu. During playback the arrows become ten-second seek controls. The artwork fills the available space with proportional cropping.
 
 For a browser-free layout test, install @napi-rs/canvas and run `node tools/layout.cjs` from the repository root.
+
+## Home v1
+
+[Open the separate Home demo](https://milika.github.io/TestUIs/v1/). Continue Watching is selected on launch. Recommendations, subscriptions, playlists and viewing progress are sample data.
+
+Up and Down move through the visible tree. Enter expands or collapses a folder, changes a setting or starts the selected video demo. Back closes the current folder or selects its parent. A thumbnail selects a video without starting it. Left and Right are inactive in the tree.
+
+Edit `docs/v1/tree.js`, then run `python tools/home.py` to rebuild the v1 page from the main demo shell. Run `node tools/home.cjs` with @napi-rs/canvas to check navigation and layouts.
