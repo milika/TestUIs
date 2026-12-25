@@ -10,7 +10,7 @@ GlobalFonts.registerFromPath('fonts/orbitron.ttf','PV6')
 const script=fs.readFileSync('docs/v1/index.html','utf8').split('<script>')[1].split('</script>')[0]
 eval(fs.readFileSync('docs/stills.js','utf8')+script+`
 setTimeout(async()=>{
- for(let [a,b,m] of [[1440,1080,0],[390,780,1],[844,338,1],[360,568,1],[1024,768,0],[1920,1080,0],[2560,1080,0],[768,950,1]]){
+ for(let [a,b,m] of [[2048,887,0],[1440,1080,0],[390,780,1],[844,338,1],[360,568,1],[1024,768,0],[1920,1080,0],[2560,1080,0],[768,950,1]]){
  vw=a;vh=b;canvas.clientHeight=b;nav.offsetHeight=m*64;resize()
  assert.equal(canvas.width,a);assert.equal(canvas.height,b)
  const check=()=>{for(let v of buttons)assert(v.x>=0&&v.y>=0&&v.y+v.h<=H+1&&v.x+v.w<=W+1,JSON.stringify([a,b,W,H,v]))}
@@ -20,7 +20,18 @@ setTimeout(async()=>{
  snap('');tap(1);tap(5);assert.equal(cursor,recent);tap(3);tap(4);assert.equal(cursor.v,resume[0])
  tap(3);assert(play);tap(0);tap(0);assert.equal(cursor,recent);assert(recent.open)
  reveal(shows);activate();move(1);activate();snap('seasons');check()
- move(1);activate();assert.equal(panel().children.length,24)
+ move(1);assert.equal(panel(),shows.children[0]);assert.equal(panel().children.indexOf(cursor),0)
+ activate();assert.equal(panel().children.length,24)
+ if(a===2048){
+  const la=shows.children[1],origins=shows.children[3]
+  reveal(origins);activate();move(1);assert.equal(panel(),origins);assert.equal(cursor.name,'Season 1');snap('folder')
+  activate();assert.equal(panel().children.length,18);back()
+  reveal(la.children[0].children[7]);draw()
+  await new Promise(done=>setTimeout(done,250));draw()
+  assert.equal(buttons.filter(b=>b.x>W/4).length,12);snap('episode')
+  la.open=la.children[0].open=origins.open=false
+  reveal(shows.children[0].children[0]);draw()
+ }
  const height=H-(W<1020?81:165)-20
  const visible=Math.floor(height/(W<1020?34:31))
  function checkScroll(){

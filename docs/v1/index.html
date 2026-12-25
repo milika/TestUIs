@@ -991,7 +991,8 @@ const root=folder('Home',[recent,collection('Recommended',picks),shows,collectio
  collection('YT Shorts',shorts),collection('YT Subscriptions',pages.subs[2]),
  folder('YT Playlists',[collection('Space science',videos),collection('Lunar missions',[videos[0],shorts[0],videos[1],shorts[2]])]),settingsNode])
 let cursor=recent,first=0
-const panel=()=>cursor.children?cursor:cursor.parent
+// Closed nested folders stay highlighted among their siblings until opened.
+const panel=()=>cursor.parent===root||cursor.open?cursor:cursor.parent
 function syncRecent(){
  const keep=recent.children.filter(n=>n.v.pos&&!n.v.seen)
  for(const v of all)if(v.pos&&!v.seen&&!keep.some(n=>n.v===v))keep.push({...leaf(v),parent:recent})
@@ -1066,7 +1067,9 @@ function gallery(){
    return
   }
   c.save();c.font=weights[face]+' '+size+'px PV'+face+',monospace'
-  c.textBaseline='middle';c.textAlign=align;c.fillStyle=col
+  c.textBaseline='alphabetic';c.textAlign=align;c.fillStyle=col
+  const metrics=c.measureText(str)
+  b+=(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2
   c.fillText(str,a,b,Math.max(1,max));c.restore()
  }
  function box(a,b,w,h,color,l=2.5){c.lineWidth=l;c.strokeStyle=color;c.strokeRect(a,b,w,h)}
@@ -1109,7 +1112,7 @@ function gallery(){
  if(!list.length)return label('NO ITEMS',x+margin,gy+24,21,orange,gw)
  const cols=Math.max(1,Math.round(gw/(narrow?330:318))),gap=narrow?14:20
  const cw=(gw-gap*(cols-1))/cols,area=bottom-gy-6
- const lines=Math.max(1,Math.floor((area+10)/(cw*9/16+34)))
+ const lines=Math.max(1,Math.floor(area/(cw*.49+36)))
  const pitch=Math.min(area/lines,cw*9/16+40),ch=pitch-36
  const page=Math.min(Math.floor(Math.max(0,selected)/(cols*lines))*cols*lines,Math.max(0,Math.ceil(list.length/cols)-lines)*cols)
  list.slice(page,page+cols*lines).forEach((node,j)=>{
@@ -1139,7 +1142,7 @@ function gallery(){
   label(caption.length>len?caption.slice(0,len-3)+'...':caption,a,b+ch+16,cap,gold,cw-reserve)
   label(info,a+cw,b+ch+16,cap,orange,reserve,'right')
   if(i===selected)box(a-2,b-2,cw+4,ch+4,hot,6)
-  hit(a,b,cw,ch+26,()=>{reveal(node);if(node.children)node.open=true;node.v||node.children?draw():activate()})
+  hit(a,b,cw,ch+26,()=>{reveal(node);node.v||node.children?draw():activate()})
  })
 }
 
