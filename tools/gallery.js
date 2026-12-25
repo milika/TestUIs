@@ -4,12 +4,32 @@ let selected=23, focus='e23', feed=0
 const shows=series.filter((s,i)=>series.findIndex(t=>t.name===s.name)===i)
 const feeds=['Continue watching','Recommended','Shorts','Subscriptions']
 const tabs=['Home','Jellyfin','YouTube','Settings']
+const topTabs=['Shows','Movies',...tabs]
+let menuFocus=null
+function horizontal(d){
+ if(!browsing()||!menuFocus)return
+ const i=topTabs.indexOf(menuFocus)+d,n=topTabs.length
+ menuFocus=topTabs[prefs[4]?(i+n)%n:Math.max(0,Math.min(n-1,i))]
+ draw()
+}
+function confirmGallery(){
+ if(menuFocus){
+  if(menuFocus===section||(section==='Jellyfin'&&menuFocus===category)){
+   menuFocus=null;return draw()
+  }
+  return selectTab(menuFocus)
+ }
+ const row=rowsFor(media()).find(r=>r.id===focus)
+ if(row?.v)return selectEpisode(selected,true)
+ row?.fn()
+}
 const browsing=()=>!play&&state().id!=='setup'
 const tv=()=>section==='Jellyfin'&&category==='Shows'
 const media=()=>tv()?series[season].eps:section==='YouTube'?
  [[...videos,...shorts].filter(v=>v.pos&&!v.seen),pages.recommended[2],shorts,pages.subs[2]][feed]:
  section==='Home'?[...series.flatMap(s=>s.eps),...movies,...videos,...shorts].filter(v=>v.pos&&!v.seen):movies
 function selectTab(tab){
+ menuFocus=null
  if(tab==='Settings')return settings()
  if(tab==='Shows'||tab==='Movies'){category=tab;tab='Jellyfin'}
  section=tab
@@ -20,9 +40,9 @@ function selectTab(tab){
 function selectSeason(i){
  season=i;opened=expanded=true;selected=0;focus='e0';draw()
 }
-function selectEpisode(i,start=true){
+function selectEpisode(i,start=false){
  const v=media()[i];if(!v)return
- selected=i;focus='e'+i;opened=expanded=true
+ menuFocus=null;selected=i;focus='e'+i;opened=expanded=true
  if(start){play=v;paused=exitFocus=false;play.pos||=0;play.seen=false}
  draw()
 }
@@ -64,14 +84,14 @@ function rowsFor(list){
  return rows
 }
 function galleryBack(){
- if(tv()&&expanded){
-  if(opened){opened=false;focus='t'+season}
-  else{expanded=false;focus='s'+shows.findIndex(s=>s.name===series[season].name)}
-  return draw()
- }
- selectTab(section==='Home'?'Shows':'Home')
+ menuFocus=menuFocus?null:section==='Jellyfin'?category:section
+ draw()
 }
 function navigate(d){
+ if(menuFocus){
+  if(d>0)return confirmGallery()
+  return
+ }
  const rows=rowsFor(media()),n=rows.length
  let i=rows.findIndex(r=>r.id===focus)+d
  i=prefs[4]?(i+n)%n:Math.max(0,Math.min(i,n-1))
@@ -119,7 +139,8 @@ function gallery(){
   for(const name of names){
    const tw=w*(name.length+2)/total,col=name===active?hot:orange
    box(pos,y,tw,h,col)
-   label(name.toUpperCase(),pos+tw/2,y+h/2,narrow?24:37,col,tw-16,'center')
+   if(name===menuFocus)rect(pos+1,y+1,tw-2,h-2,hot)
+   label(name.toUpperCase(),pos+tw/2,y+h/2,narrow?24:37,name===menuFocus?bg:col,tw-16,'center')
    hit(pos,y,tw,h,()=>selectTab(name));pos+=tw
   }
   if(names.includes(active)){
@@ -146,7 +167,7 @@ function gallery(){
  first=Math.max(first,index-visible+path.length+1)
  const shown=path.concat(rows.slice(first,first+visible-path.length))
  shown.forEach((r,i)=>{
-  const y=top+13+rh*(i+.5),a=p+8+indent*r.level,on=r.id===focus
+  const y=top+13+rh*(i+.5),a=p+8+indent*r.level,on=!menuFocus&&r.id===focus
   const start=a+(r.open===null&&!r.level?0:narrow?16:18),right=p+side-11
   if(r.open!==null){
    c.save();c.translate(a+7,y);if(r.open)c.rotate(Math.PI/2);tri(-6,0,gold);c.restore()
@@ -161,7 +182,7 @@ function gallery(){
   let title=r.label.toUpperCase(),limit=Math.floor(avail/(size*.596))
   if(title.length>limit)title=title.slice(0,limit-3)+'...'
   label(title,start+4,y,size,color,avail)
-  hit(p+2,y-rh/2,side-4,rh,r.fn)
+  hit(p+2,y-rh/2,side-4,rh,()=>{menuFocus=null;r.fn()})
  })
  const s=series[season],title=tv()?s.name+' '+s.year+' / SEASON '+s.season:section==='Home'?'Continue watching':section==='YouTube'?feeds[feed]:'Movies'
  const margin=narrow?12:29,gy=top+(narrow?50:58),gw=width-margin*2
@@ -183,7 +204,7 @@ function gallery(){
   const caption=pad(i+1)+'. '+v.name,cap=Math.min(20,cw/14.5),len=Math.floor((cw-50)/(cap*.61))
   label(caption.length>len?caption.slice(0,len-3)+'...':caption,a,b+ch+14,cap,gold,cw-49)
   label(v.min+'m',a+cw,b+ch+14,cap,orange,46,'right')
-  if(i===selected&&focus==='e'+i)box(a-2,b-2,cw+4,ch+4,hot,6)
-  hit(a,b,cw,ch+26,()=>selectEpisode(i,focus==='e'+i))
+  if(!menuFocus&&i===selected&&focus==='e'+i)box(a-2,b-2,cw+4,ch+4,hot,6)
+  hit(a,b,cw,ch+26,()=>selectEpisode(i))
  })
 }

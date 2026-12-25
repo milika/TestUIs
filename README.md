@@ -1,6 +1,6 @@
 # TestUIs
 
-PoliView TV interface experiments. Open [Amber v12](docs/index.html) with stills.js alongside it. Select an episode in the tree or click a thumbnail twice to preview it. The player simulates playback. It does not connect to a media server.
+PoliView TV interface experiments. Open [Amber v12](docs/index.html) with stills.js alongside it. Select an episode with Up or Down, a number, or a click. Only Enter (touch OK) starts playback. The player simulates playback. It does not connect to a media server.
 
 ![Amber episode browser](previews/amber.png)
 
@@ -10,14 +10,16 @@ PoliView TV interface experiments. Open [Amber v12](docs/index.html) with stills
 | --- | --- |
 | Up / Down | Move through menu items and the expanded path |
 | Enter | Open, play, pause or confirm |
-| Escape / Backspace | Return one level |
-| 01–24 | Activate a numbered item |
+| Escape / Backspace | From a list, focus the top menu. Press again to cancel. From playback, return to the list. |
+| 01–24 | Select a numbered episode |
 | Home / End | Jump to the root or Go Back |
-| Left / Right | Go back or open the selection. During playback, seek ten seconds backward or forward. |
+| Left / Right | Move between tabs after Back. Enter or Down opens the highlighted tab. |
 | F | Toggle fullscreen |
 | F2 | Settings, including font selection and local OTF/TTF loading |
 
 ## Files
+
+[Amber v12 before the navigation update](archive/Amber-v12/index.html) includes a companion stills.js in the same folder.
 
 - [Archive](archive/) holds the standalone HTML versions through v11, including the intermediate v7 build.
 - [Concepts](concepts/) holds the nine original generated images, including the background and scene sheet.
@@ -36,6 +38,6 @@ Episode metadata comes from [TVmaze](https://www.tvmaze.com/api) under [CC BY-SA
 
 The earlier build steps are preserved in `tools/history` and use files from `fonts`. The standalone HTML files need no build step.
 
-On narrow screens and touch devices, a separate control bar sits below the canvas. Hold Up or Down to scroll. Left goes back and Right opens the selection. During playback the arrows become ten-second seek controls. The artwork fills the available space with proportional cropping.
+On narrow screens and touch devices, a separate control bar sits below the canvas. Hold Up or Down to scroll. Press Back to enable Left and Right on the top menu. During playback the arrows become ten-second seek controls. The artwork fills the available space with proportional cropping.
 
 For a browser-free layout test, install @napi-rs/canvas and run `node tools/layout.cjs` from the repository root.
