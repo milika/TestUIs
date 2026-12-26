@@ -995,8 +995,13 @@ const root=folder('Home',[recent,collection('Recommended',picks),shows,collectio
  collection('YT Shorts',shorts),collection('YT Subscriptions',pages.subs[2]),
  folder('YT Playlists',[collection('Space science',videos),collection('Lunar missions',[videos[0],shorts[0],videos[1],shorts[2]])]),settingsNode])
 let cursor=recent,first=0
-// Closed nested folders stay highlighted among their siblings until opened.
-const panel=()=>cursor.parent===root||cursor.open?cursor:cursor.parent
+// Expansion determines visibility only. Focus determines the navigation level.
+const panel=()=>cursor.parent===root?cursor:cursor.parent
+function enterFolder(node){
+ if(!node.children.length)return
+ node.open=true
+ reveal(node.children.includes(node.last)?node.last:node.children[0])
+}
 function syncRecent(){
  const keep=recent.children.filter(n=>n.v.pos&&!n.v.seen)
  for(const v of all)if(v.pos&&!v.seen&&!keep.some(n=>n.v===v))keep.push({...leaf(v),parent:recent})
@@ -1011,8 +1016,16 @@ function rowsFor(parent=root,level=0,rows=[]){
  return rows
 }
 function reveal(node){
+ const changedLevel=cursor.parent!==node.parent
  cursor=node
- for(let p=node.parent;p&&p!==root;p=p.parent)p.open=true
+ for(let n=node;n.parent&&n.parent!==root;n=n.parent){
+  n.parent.open=true
+  n.parent.last=n
+ }
+ if(changedLevel){
+  const i=rowsFor().findIndex(r=>r.node===node)
+  first=Math.max(0,i-(node.parent.slot??Math.floor(scrollCapacity*.35)))
+ }
 }
 function changeSetting(i){
  const opts=pages.setup[2][i].opts
@@ -1033,7 +1046,7 @@ function activate(){
    if(trackIndex)subtitles=!subtitles
    else audioDescription=!audioDescription
   }else{paused=!paused;showControls()}
- }else if(cursor.children)cursor.open=!cursor.open
+ }else if(cursor.children)enterFolder(cursor)
  else if(cursor.setting!==undefined)return changeSetting(cursor.setting)
  else{play=cursor.v;play.pos||=0;play.seen=false;paused=trackMenu=false;showControls()}
  draw()
@@ -1043,8 +1056,8 @@ function back(){
   if(trackMenu){trackMenu=false;showControls()}
   else if(controlsUntil>performance.now())controlsUntil=0
   else{play=null;syncRecent()}
- }else if(cursor.parent!==root)cursor=cursor.parent
- else if(cursor!==recent)cursor=recent
+ }else if(cursor.parent!==root)reveal(cursor.parent)
+ else if(cursor!==recent)reveal(recent)
  else return false
  draw();return true
 }
@@ -1056,16 +1069,16 @@ function move(d,seek=false,step=1){
   else showControls()
  }else{
   if(seek)return
-  const rows=rowsFor(),i=rows.findIndex(r=>r.node===cursor)+d,n=rows.length
-  cursor=rows[prefs[4]?(i+n)%n:Math.max(0,Math.min(n-1,i))].node
+  const rows=cursor.parent.children,i=rows.indexOf(cursor)+d,n=rows.length
+  reveal(rows[prefs[4]?(i+n)%n:Math.max(0,Math.min(n-1,i))])
  }
  draw()
 }
-function home(){play=null;trackMenu=false;syncRecent();cursor=recent;draw()}
+function home(){play=null;trackMenu=false;syncRecent();reveal(recent);draw()}
 const keys={ArrowUp:()=>move(-1),ArrowDown:()=>move(1),ArrowLeft:()=>move(-1,true),ArrowRight:()=>move(1,true),
  Enter:activate,' ':()=>{if(play)activate()},Escape:back,Backspace:back,Home:home,
- End:()=>{if(!play){cursor=rowsFor().at(-1).node;draw()}},
- F2:()=>{if(!play){cursor=settingsNode;cursor.open=true;draw()}},
+ End:()=>{if(!play){reveal(cursor.parent.children.at(-1));draw()}},
+ F2:()=>{if(!play){enterFolder(settingsNode);draw()}},
  f:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()}
 const repeatDelay=ms=>ms>1900?55:ms>900?95:160
 let pressed='',repeatId,pressedAt=0
@@ -1152,14 +1165,15 @@ function tick(){
 const tvKey='poliview.tv.v2'
 function storeTV(){
  try{
-  const opened=[],paths=new Map()
+  const opened=[],levels=[],paths=new Map()
   function visit(n,path){
    paths.set(n,path)
    if(n.open)opened.push(path)
+   if(n.children)levels.push([path,n.children.indexOf(n.last),n.gridRow||0,n.slot])
    n.children?.forEach((child,i)=>visit(child,[...path,i]))
   }
   visit(root,[])
-  localStorage.setItem(tvKey,JSON.stringify({prefs,opened,focus:paths.get(cursor),progress:all.map(v=>[v.pos||0,!!v.seen])}))
+  localStorage.setItem(tvKey,JSON.stringify({prefs,opened,levels,focus:paths.get(cursor),progress:all.map(v=>[v.pos||0,!!v.seen])}))
  }catch{}
 }
 function restoreTV(){
@@ -1170,28 +1184,34 @@ function restoreTV(){
   data.progress.forEach(([pos,seen],i)=>Object.assign(all[i],{pos,seen}))
   syncRecent()
   data.opened.forEach(path=>{const n=get(path);if(n?.children)n.open=true})
-  reveal(get(data.focus)||recent)
+  for(const [path,index,row,slot] of data.levels||[]){
+   const folder=get(path)
+   if(folder?.children)Object.assign(folder,{last:folder.children[index],gridRow:row,slot})
+  }
+  const focus=get(data.focus)||recent
+  reveal(focus)
   prefs=prefs.map((v,i)=>i===5?v:data.prefs[i]??v)
  }catch{}
 }
-restoreTV()
 window.addEventListener('pagehide',storeTV)
 let announced='',visibleRows=[],scrollCapacity=0
+restoreTV()
 function treeWindow(rows,count){
  const index=rows.findIndex(r=>r.node===cursor)
- const parents=[]
- for(let n=cursor.parent;n&&n!==root;n=n.parent)parents.unshift(rows.findIndex(r=>r.node===n))
  const edge=Math.ceil(count*.2-.5)
- first=Math.min(first,index-edge)
- first=Math.max(0,first)
- // Ancestors that would scroll out consume one slot apiece.
- const pinned=i=>parents.filter(k=>k<i)
- for(let pass=0;pass<=parents.length;pass++){
-  const pins=pinned(first).length
-  first=Math.min(Math.max(first,index-count+edge+1+pins),Math.max(0,rows.length-count+pins))
+ // Pin the path of the first visible row, including a previous expanded
+ // sibling when the viewport starts partway through its children.
+ const pinned=i=>{
+  const path=[]
+  for(let n=rows[i].node.parent;n!==root;n=n.parent)path.unshift(rows.findIndex(r=>r.node===n))
+  return path
  }
+ first=Math.max(0,Math.min(first,index-edge))
+ while(first<index&&index-first+pinned(first).length>=count-edge)first++
+ while(first>0&&rows.length-first+pinned(first).length<count)first--
  const path=pinned(first).map(k=>rows[k])
  visibleRows=path.concat(rows.slice(first,first+count-path.length))
+ cursor.parent.slot=index-first
  scrollCapacity=count
  return visibleRows
 }
@@ -1214,7 +1234,7 @@ function settingValue(i){
  if(i===7)return 'Reset'
  return pages.setup[2][i].opts[prefs[i]]
 }
-let gridGroup,firstRow=0,lastTile,lastClick=0
+let firstRow=0,lastTile,lastClick=0
 function clickTile(node,event){
  const now=performance.now()
  const again=lastTile===node&&cursor===node&&
@@ -1225,10 +1245,14 @@ function clickTile(node,event){
  else draw()
 }
 function gridStart(group,selected,cols,lines){
- if(group!==gridGroup){gridGroup=group;firstRow=0}
+ firstRow=group.gridRow||0
  const row=Math.floor(selected/cols)
  const end=Math.max(0,Math.ceil(group.children.length/cols)-lines)
- firstRow=Math.max(0,Math.min(end,row,Math.max(firstRow,row-lines+1)))
+ firstRow=Math.min(firstRow,end)
+ if(selected>=0){
+  firstRow=Math.max(0,Math.min(end,row,Math.max(firstRow,row-lines+1)))
+  group.gridRow=firstRow
+ }
  return firstRow*cols
 }
 let marqueeNode,marqueeStart,framePending=false
@@ -1305,21 +1329,25 @@ function gallery(){
  const rh=(narrow?35:39)*fontScale,indent=narrow?14:20
  const visible=Math.floor((bottom-top-20)/rh)
  const shown=treeWindow(rowsFor(),visible)
+ const ancestors=new Set()
+ for(let n=cursor.parent;n!==root;n=n.parent)ancestors.add(n)
  shown.forEach(({node,level},i)=>{
   const y=top+10+rh*(i+.5),a=p+9+indent*level,on=node===cursor
   const start=a+(narrow?17:20),right=p+side-10
+  const active=node.parent===cursor.parent
+  const tint=active?gold:ancestors.has(node)?orange:(prefs[1]===2?'#aa7547':gold+'88')
   if(node.children){
-   c.save();c.translate(a+7,y);if(node.open)c.rotate(Math.PI/2);tri(-6,0,gold);c.restore()
+   c.save();c.translate(a+7,y);if(node.open)c.rotate(Math.PI/2);tri(-6,0,tint);c.restore()
   }else{
    stroke(a,y-rh/2,a,y+(shown[i+1]?.level===level?rh/2:0),orange)
    stroke(a,y,start-1,y,orange)
   }
   if(on)rect(start-1,y-rh/2,right-start+1,rh,hot)
-  const color=on?bg:gold,mark=node.v?.pos||node.v?.seen
+  const color=on?bg:tint,mark=node.v?.pos||node.v?.seen
   if(mark){c.fillStyle=color;c.beginPath();c.arc(right-10,y,4,0,Math.PI*2);c.fill()}
   const size=(narrow?22:29)*fontScale,avail=right-start-8-(mark?16:0)
   titleLabel(node.name.toUpperCase(),start+4,y,size,color,avail,on)
-  hit(p+2,y-rh/2,side-4,rh,()=>{cursor=node;node.v?draw():activate()})
+  hit(p+2,y-rh/2,side-4,rh,()=>{reveal(node);node.v?draw():activate()})
  })
  const margin=narrow?12:23,gy=top+(narrow?53:66),gw=width-margin*2
  const heading=selected<0?group.name:cursor.v?.name||cursor.name

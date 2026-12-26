@@ -54,7 +54,7 @@ Edit `docs/v1/tree.js`, then run `python tools/home.py` to rebuild the v1 page f
 
 [Launch TV v2](https://milika.github.io/TestUIs/v2/). This is a separate canvas prototype. The media, audio track and subtitle changes are simulated.
 
-Up and Down move sequentially. Hold either to accelerate. OK toggles folders or starts playback. Back moves to the parent while leaving branches expanded. Hold Back to reach Home when the host delivers the key. At the Home root, Back passes through to the host.
+Up and Down move and wrap among siblings, skipping expanded descendants. Hold either to accelerate. OK enters a folder at its remembered child or starts playback. Back moves to the parent while leaving branches expanded. The Home level previews each section. Deeper levels keep sibling tiles together and remember each folder’s scroll position. Hold Back to reach Home when the host delivers the key. At the Home root, Back passes through to the host.
 
 During playback, OK pauses or resumes, Left and Right seek, Up shows controls and Down opens the audio and subtitle demo. Back dismisses an overlay before leaving playback. Mobile controls stay below the canvas.
 

@@ -1,4 +1,5 @@
 const {createCanvas,Image,Path2D,GlobalFonts}=require('@napi-rs/canvas'), fs=require('fs'),assert=require('assert')
+const saved=new Map(),localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)}
 let canvas=createCanvas(1,1),vw=1440,vh=1080
 canvas.getBoundingClientRect=()=>({width:vw,height:vh,left:0,top:0})
 const style={setProperty(){}},nav={style,classList:{toggle(){}},children:Array.from({length:6},()=>({setAttribute(){},classList:{toggle(){}},addEventListener(){},blur(){}})),offsetHeight:0}
@@ -16,7 +17,7 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  function snap(n){if(process.env.SNAP)fs.writeFileSync('../tv'+a+n+'.png',canvas.toBuffer('image/png'))}
  function check(){
   assert(visibleRows.some(r=>r.node===cursor))
-  for(let n=cursor.parent;n!==root;n=n.parent)assert(visibleRows.some(r=>r.node===n))
+  for(const row of visibleRows)if(row.node.parent!==root)assert(visibleRows.some(r=>r.node===row.node.parent))
   for(let v of buttons)assert(v.x>=0&&v.y>=0&&v.y+v.h<=H+1&&v.x+v.w<=W+1,JSON.stringify([a,b,W,H,v]))
  }
  check();snap('')
@@ -25,7 +26,7 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   reveal(shows.children[1].children[0].children[0]);draw()
   for(let i=0;i<24;i++){check();move(1)}
   for(let i=0;i<24;i++){move(-1);check()}
-  for(const r of rowsFor())if(r.node.children)r.node.open=false
+  for(const r of rowsFor())if(r.node.children){r.node.open=false;r.node.last=null;r.node.gridRow=0}
   keys.Home()
  }
  prefs[0]=prefs[8]=1;draw()
@@ -45,10 +46,23 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  reveal(shows.children[0].children[0].children[0]);draw()
  for(let i=0;i<23;i++){move(1);check()}
  await new Promise(done=>setTimeout(done,120));draw();snap('episode')
+ const episode=cursor,season=cursor.parent,show=season.parent
+ const savedRow=firstRow,savedFirst=first
+ move(1);assert.equal(cursor.v.ep,1);move(-1);assert.equal(cursor,episode)
+ back();assert.equal(cursor,season);assert.equal(panel(),show);assert(season.open)
+ move(1);assert.equal(cursor,show.children[1]);assert.equal(panel(),show);check();snap('sibling')
+ activate();assert.equal(panel(),show.children[1]);move(1);const other=cursor
+ back();move(-1);assert.equal(cursor,season);assert.equal(panel(),show)
+ activate();assert.equal(cursor,episode);assert.equal(firstRow,savedRow);assert.equal(first,savedFirst)
+ back();move(1);activate();assert.equal(cursor,other);back();move(-1);activate()
+ storeTV();season.last=null;season.gridRow=0;keys.Home();restoreTV();draw()
+ assert.equal(cursor,episode);assert.equal(firstRow,savedRow)
+ back();back();assert.equal(panel(),shows);move(1);assert.equal(cursor,shows.children[1])
+ move(-1);activate();assert.equal(cursor,season);activate();assert.equal(cursor,episode)
  keys.Enter();assert(play);const position=play.pos;keys.ArrowRight();assert.equal(play.pos,position+10);keys.ArrowLeft();assert.equal(play.pos,position);keys.ArrowDown();assert(trackMenu);keys.Enter();back();back();back();assert(!play)
  for(let i=0;i<3;i++)back()
  assert.equal(cursor,shows);assert(shows.open)
- for(const r of rowsFor())if(r.node.children)r.node.open=false
+ for(const r of rowsFor())if(r.node.children){r.node.open=false;r.node.last=null;r.node.gridRow=0}
  keys.Home();assert.equal(cursor,recent);console.log('passed',a,b)
 }
 },800)`)
