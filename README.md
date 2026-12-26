@@ -46,6 +46,6 @@ For a browser-free layout test, install @napi-rs/canvas and run `node tools/layo
 
 [Open the separate Home demo](https://milika.github.io/TestUIs/v1/). Continue Watching is selected on launch. Recommendations, subscriptions, playlists and viewing progress are sample data.
 
-Up and Down move through the visible tree. Enter expands or collapses a folder, changes a setting or starts the selected video demo. Back closes the current folder or selects its parent. A thumbnail selects a video without starting it. Left and Right are inactive in the tree.
+Up and Down move through the visible tree. Enter expands or collapses a folder, changes a setting or starts the selected video demo. Back closes the current folder or selects its parent. Click a right-hand tile to select it and double-click to activate it. The grid advances by one row when the selection crosses an edge. Long selected titles scroll in both directions. Left and Right are inactive in the tree.
 
 Edit `docs/v1/tree.js`, then run `python tools/home.py` to rebuild the v1 page from the main demo shell. Run `node tools/home.cjs` with @napi-rs/canvas to check navigation and layouts.

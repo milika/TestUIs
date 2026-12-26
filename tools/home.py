@@ -19,4 +19,5 @@ replace_block(' if(browsing())return selectEpisode', 'function number(k)', ''' i
 }''')
 s=s.replace('browsing()?media().length:items().length-1','panel().children.length').replace("state().id==='setup'&&[5,6].includes(state().i)",'[5,6].includes(cursor.setting)')
 s=s.replace("play.seen=true;play.pos=0;play=null","play.seen=true;play.pos=0;play=null;syncRecent()")
+s=s.replace('target(e)?.fn()', 'target(e)?.fn(e)')
 Path('docs/v1/index.html').write_text(s)

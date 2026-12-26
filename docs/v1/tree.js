@@ -89,7 +89,55 @@ function settingValue(i){
  if(i===7)return 'Reset'
  return pages.setup[2][i].opts[prefs[i]]
 }
+let gridGroup,firstRow=0,lastTile,lastClick=0
+function clickTile(node,event){
+ const now=performance.now()
+ const again=lastTile===node&&cursor===node&&
+  (event?.detail===2||(event?.pointerType==='touch'&&now-lastClick<400))
+ lastClick=now;lastTile=again?null:node
+ reveal(node)
+ if(again)activate()
+ else draw()
+}
+function gridStart(group,selected,cols,lines){
+ if(group!==gridGroup){gridGroup=group;firstRow=0}
+ const row=Math.floor(selected/cols)
+ const end=Math.max(0,Math.ceil(group.children.length/cols)-lines)
+ firstRow=Math.max(0,Math.min(end,row,Math.max(firstRow,row-lines+1)))
+ return firstRow*cols
+}
+let marqueeNode,marqueeStart,framePending=false
+function marqueeOffset(distance,elapsed){
+ const travel=distance/0.045,half=travel+900
+ const t=elapsed%(2*half)
+ return Math.min(distance,Math.max(0,(Math.min(t,2*half-t)-450)*.045))
+}
 function gallery(){
+ const now=performance.now()
+ if(marqueeNode!==cursor){marqueeNode=cursor;marqueeStart=now}
+ function titleLabel(text,a,b,size,color,width,active){
+  const face=prefs[5]
+  c.save()
+  if(face)c.font=weights[face]+' '+size+'px PV'+face+',monospace'
+  const measure=t=>face?c.measureText(t).width:t.length*size*.72*1.06
+  const full=measure(text)
+  if(full>width&&active){
+   c.beginPath();c.rect(a,b-size*.62,width,size*1.24);c.clip()
+   label(text,a-marqueeOffset(full-width,now-marqueeStart),b,size,color,full)
+   if(!framePending&&typeof requestAnimationFrame==='function'){
+    framePending=true
+    requestAnimationFrame(()=>{framePending=false;if(!play)draw()})
+   }
+  }else{
+   if(full>width){
+    let n=Math.min(text.length,Math.ceil(text.length*width/full)+3)
+    while(n&&measure(text.slice(0,n)+'...')>width)n--
+    text=text.slice(0,n)+'...'
+   }
+   label(text,a,b,size,color,width)
+  }
+  c.restore()
+ }
  const bg='#181213',gold=fg,orange=prefs[1]===2?'#cd723c':fg+'ab',hot=prefs[1]===2?'#fff440':fg
  const narrow=W<1020,p=narrow?14:32,bar=narrow?49:86,top=narrow?66:111
  const bottom=H-(narrow?15:54),side=narrow?Math.min(305,W*.42):Math.min(410,W*.27)
@@ -136,9 +184,7 @@ function gallery(){
   const color=on?bg:gold,mark=node.v?.pos||node.v?.seen
   if(mark){c.fillStyle=color;c.beginPath();c.arc(right-10,y,4,0,Math.PI*2);c.fill()}
   const size=(narrow?21:25)*fontScale,avail=right-start-8-(mark?16:0)
-  let title=node.name.toUpperCase(),limit=Math.floor(avail/(size*.596))
-  if(title.length>limit&&level)title=title.slice(0,limit-3)+'...'
-  label(title,start+4,y,size,color,avail)
+  titleLabel(node.name.toUpperCase(),start+4,y,size,color,avail,on)
   hit(p+2,y-rh/2,side-4,rh,()=>{cursor=node;node.v?draw():activate()})
  })
  const group=panel(),list=group.children,selected=list.indexOf(cursor)
@@ -151,7 +197,7 @@ function gallery(){
  const cw=(gw-gap*(cols-1))/cols,area=bottom-gy-6
  const lines=Math.max(1,Math.floor(area/(cw*.49+36)))
  const pitch=Math.min(area/lines,cw*9/16+40),ch=pitch-36
- const page=Math.min(Math.floor(Math.max(0,selected)/(cols*lines))*cols*lines,Math.max(0,Math.ceil(list.length/cols)-lines)*cols)
+ const page=gridStart(group,selected,cols,lines)
  list.slice(page,page+cols*lines).forEach((node,j)=>{
   const i=page+j,a=x+margin+j%cols*(cw+gap),b=gy+Math.floor(j/cols)*pitch
   const v=node.v||node.cover,setting=node.setting!==undefined
@@ -175,10 +221,10 @@ function gallery(){
   }
   const caption=pad(i+1)+'. '+(node.v?.name||node.name),cap=Math.min(20,cw/14.5)
   const info=node.children?node.children.length+' items':node.v?node.v.min+'m':''
-  const reserve=info.length*cap*.62+9,len=Math.floor((cw-reserve)/(cap*.61))
-  label(caption.length>len?caption.slice(0,len-3)+'...':caption,a,b+ch+16,cap,gold,cw-reserve)
+  const reserve=info.length*cap*.62+9
+  titleLabel(caption,a,b+ch+16,cap,gold,cw-reserve,i===selected)
   label(info,a+cw,b+ch+16,cap,orange,reserve,'right')
   if(i===selected)box(a-2,b-2,cw+4,ch+4,hot,6)
-  hit(a,b,cw,ch+26,()=>{reveal(node);node.v||node.children?draw():activate()})
+  hit(a,b,cw,ch+26,event=>clickTile(node,event))
  })
 }

@@ -17,6 +17,26 @@ setTimeout(async()=>{
  check()
  assert.equal(cursor,recent);assert.equal(panel().children.length,12)
  function snap(n){if(process.env.SNAP)fs.writeFileSync('../home'+a+n+'.png',canvas.toBuffer('image/png'))}
+ if(a===2048){
+  const click=(n,detail)=>{
+   const tile=buttons.filter(b=>b.x>W/4)[n]
+   screenEl.onclick({clientX:(tile.x+5)*a/W,clientY:(tile.y+5)*b/H,detail})
+  }
+  click(1,1);assert(!play);assert.equal(cursor.v,resume[1])
+  click(1,2);assert.equal(play,resume[1]);back();recent.open=false
+  cursor=shows;draw();click(0,1);assert.equal(panel(),shows)
+  click(0,2);assert.equal(panel(),shows.children[0])
+  click(0,1);click(0,2);assert.equal(panel().children.length,24)
+  for(let i=0;i<12;i++)move(1)
+  assert.equal(firstRow,0);move(1);assert.equal(firstRow,1)
+  for(let i=0;i<4;i++)move(1)
+  assert.equal(firstRow,2)
+  for(let i=0;i<9;i++)move(-1)
+  assert.equal(firstRow,1)
+  assert.deepEqual([0,1450,2450,4350,5800].map(t=>marqueeOffset(90,t)),[0,45,90,45,0])
+  for(const r of rowsFor())if(r.node.children)r.node.open=false
+  keys.Home()
+ }
  snap('');tap(1);tap(5);assert.equal(cursor,recent);tap(3);tap(4);assert.equal(cursor.v,resume[0])
  tap(3);assert(play);tap(0);tap(0);assert.equal(cursor,recent);assert(recent.open)
  reveal(shows);activate();move(1);activate();snap('seasons');check()
