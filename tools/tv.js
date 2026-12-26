@@ -327,6 +327,11 @@ function marqueeOffset(distance,elapsed){
  const t=elapsed%(2*half)
  return Math.min(distance,Math.max(0,(Math.min(t,2*half-t)-450)*.045))
 }
+// Match the taller VCR HD capitals to the existing TV row height.
+function galleryFont(face,size){
+ const px=fontNames[face]==='VCR HD Vector'?size*.79:size
+ return weights[face]+' '+px+'px PV'+face+',monospace'
+}
 function gallery(){
  moving=[]
  const now=performance.now()
@@ -334,7 +339,7 @@ function gallery(){
  function titleLabel(text,a,b,size,color,width,active){
   const face=prefs[5]
   c.save()
-  if(face)c.font=weights[face]+' '+size+'px PV'+face+',monospace'
+  if(face)c.font=galleryFont(face,size)
   const measure=t=>face?c.measureText(t).width:t.length*size*.72*1.06
   const full=measure(text)
   if(full>width&&active){
@@ -378,7 +383,7 @@ function gallery(){
    txt(str,a-(align==='center'?.5:align==='right'?1:0)*h*1.06*str.length,b-h/2,h,col,1.06)
    return
   }
-  c.save();c.font=weights[face]+' '+size+'px PV'+face+',monospace'
+  c.save();c.font=galleryFont(face,size)
   c.textBaseline='alphabetic';c.textAlign=align;c.fillStyle=col
   const metrics=c.measureText(str)
   b+=(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2

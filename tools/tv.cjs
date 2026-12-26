@@ -8,6 +8,7 @@ const document={querySelector:k=>k==='nav'?nav:canvas,createElement:()=>({}),bod
 const window={devicePixelRatio:1,addEventListener(){}},addEventListener=()=>{},setInterval=()=>{},ResizeObserver=class{observe(){}}
 GlobalFonts.registerFromPath('fonts/VCR_OSD_MONO_1.001.ttf','PV9')
 GlobalFonts.registerFromPath('fonts/orbitron.ttf','PV6')
+assert(GlobalFonts.registerFromPath('fonts/vcr-hd-vector.otf','PV12'))
 const script=fs.readFileSync('docs/v2/index.html','utf8').split('<script>')[1].split('</script>')[0]
 eval(fs.readFileSync('docs/stills.js','utf8')+script+`
 setTimeout(async()=>{
@@ -21,6 +22,13 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   for(let v of buttons)assert(v.x>=0&&v.y>=0&&v.y+v.h<=H+1&&v.x+v.w<=W+1,JSON.stringify([a,b,W,H,v]))
  }
  check();snap('')
+ if(a===1280){
+  assert.equal(localId,13);assert.equal(fontNames[12],'VCR HD Vector')
+  assert.equal(weights.length,fontNames.length);assert(loaded[12])
+  assert.equal(defaults[5],9);choose(11);changeSetting(5);assert.equal(prefs[5],12)
+  assert.equal(localStorage.getItem(fontKey),'VCR HD Vector')
+  check();snap('vector');changeSetting(5);assert.equal(prefs[5],0);choose(9)
+ }
  for(const mode of [0,1,2]){
   prefs[0]=mode;prefs[8]=mode;draw();check()
   reveal(shows.children[1].children[0].children[0]);draw()

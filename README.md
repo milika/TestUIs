@@ -61,3 +61,5 @@ During playback, OK pauses or resumes, Left and Right seek, Up shows controls an
 Settings provides Compact, Standard and Large layouts and adjustable TV margins. The page saves local preferences, progress and tree state on page hide. The canvas dims after three idle minutes while browsing or paused.
 
 Edit tools/tv.js and run `python tools/tv.py` to generate docs/v2/index.html from the V1 shell. Test with `node tools/tv.cjs` and @napi-rs/canvas.
+
+V2 includes [VCR HD Vector](https://fontstruct.com/fontstructions/show/1976590/vcr-hd-vector) by someguywhomak under the [SIL Open Font License 1.1](fonts/LICENSE-vcr-hd-vector.txt). Select it in Settings → Font after Vector Waves. The default remains VCR OSD Mono.

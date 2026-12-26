@@ -1,5 +1,6 @@
 """Build the standalone TV variant using the v1 rendering shell and shared stills."""
 from pathlib import Path
+from base64 import b64encode
 s=Path('docs/v1/index.html').read_text()
 def block(start,end,replacement):
  global s
@@ -20,4 +21,9 @@ s=s.replace("setInterval(()=>{if(play&&!paused&&++play.pos>=play.min*60){play.se
 s=s.replace('const names=play?', "if(trackMenu&&play){labels[1]='↑';labels[2]='OK';labels[3]='↓'}\n const names=trackMenu&&play?['Back','Up','OK','Down','Fullscreen']:play?")
 s=s.replace(' if(i===1||i===3)return move',' if(trackMenu&&(i===1||i===3))return move(i===1?-1:1)\n if(i===1||i===3)return move')
 s=s.replace('digits.length===2','digits.length>=String(count).length').replace("['Back','Left','Up','OK','Down','Right']", "['Back','Left, back','Up','OK','Down','Right, enter']")
+font=b64encode(Path('fonts/vcr-hd-vector.otf').read_bytes()).decode('ascii')
+license_text=Path('fonts/LICENSE-vcr-hd-vector.txt').read_text(encoding='utf-8-sig')
+s=s.replace('</style>', '/* '+license_text+' */\n@font-face{font-family:PV12;font-weight:400;src:url(data:font/otf;base64,'+font+') format("opentype")}\n</style>',1)
+s=s.replace("'Vector Waves','Custom font'", "'Vector Waves','VCR HD Vector','Custom font'")
+s=s.replace('const loaded=fontNames.map', 'weights.push(400)\nconst loaded=fontNames.map')
 Path('docs/v2/index.html').write_text(s)
