@@ -49,7 +49,7 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  const episode=cursor,season=cursor.parent,show=season.parent
  const savedRow=firstRow,savedFirst=first
  move(1);assert.equal(cursor.v.ep,1);move(-1);assert.equal(cursor,episode)
- back();assert.equal(cursor,season);assert.equal(panel(),show);assert(season.open)
+ back();assert.equal(cursor,season);assert.equal(panel(),show);assert(!season.open);assert(show.open);assert(!rowsFor().some(r=>r.node===episode))
  move(1);assert.equal(cursor,show.children[1]);assert.equal(panel(),show);check();snap('sibling')
  activate();assert.equal(panel(),show.children[1]);move(1);const other=cursor
  back();move(-1);assert.equal(cursor,season);assert.equal(panel(),show)
@@ -61,7 +61,14 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  move(-1);activate();assert.equal(cursor,season);activate();assert.equal(cursor,episode)
  keys.Enter();assert(play);const position=play.pos;keys.ArrowRight();assert.equal(play.pos,position+10);keys.ArrowLeft();assert.equal(play.pos,position);keys.ArrowDown();assert(trackMenu);keys.Enter();back();back();back();assert(!play)
  for(let i=0;i<3;i++)back()
- assert.equal(cursor,shows);assert(shows.open)
+ assert.equal(cursor,shows);assert(!shows.open);assert.equal(rowsFor().length,root.children.length)
+ activate();activate();activate();assert.equal(cursor,episode)
+ const clickRow=node=>buttons[visibleRows.findIndex(r=>r.node===node)].fn()
+ clickRow(season);assert.equal(cursor,season);assert(!season.open)
+ clickRow(season);assert.equal(cursor,episode);assert(season.open)
+ clickRow(shows);assert.equal(cursor,shows);assert(!shows.open&&!show.open&&!season.open)
+ assert.equal(rowsFor().length,root.children.length)
+ clickRow(recent);assert(recent.open);back();assert(!recent.open)
  for(const r of rowsFor())if(r.node.children){r.node.open=false;r.node.last=null;r.node.gridRow=0}
  keys.Home();assert.equal(cursor,recent);console.log('passed',a,b)
 }

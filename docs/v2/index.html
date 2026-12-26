@@ -995,17 +995,16 @@ const root=folder('Home',[recent,collection('Recommended',picks),shows,collectio
  collection('YT Shorts',shorts),collection('YT Subscriptions',pages.subs[2]),
  folder('YT Playlists',[collection('Space science',videos),collection('Lunar missions',[videos[0],shorts[0],videos[1],shorts[2]])]),settingsNode])
 let cursor=recent,first=0
-// Expansion determines visibility only. Focus determines the navigation level.
+// Only ancestors of the focused row are expanded. Folder memory survives closing.
 const panel=()=>cursor.parent===root?cursor:cursor.parent
 function enterFolder(node){
  if(!node.children.length)return
- node.open=true
  reveal(node.children.includes(node.last)?node.last:node.children[0])
 }
 function syncRecent(){
  const keep=recent.children.filter(n=>n.v.pos&&!n.v.seen)
  for(const v of all)if(v.pos&&!v.seen&&!keep.some(n=>n.v===v))keep.push({...leaf(v),parent:recent})
- if(cursor.parent===recent&&!keep.includes(cursor))cursor=recent
+ if(cursor.parent===recent&&!keep.includes(cursor))reveal(recent)
  recent.children=keep
 }
 function rowsFor(parent=root,level=0,rows=[]){
@@ -1017,6 +1016,9 @@ function rowsFor(parent=root,level=0,rows=[]){
 }
 function reveal(node){
  const changedLevel=cursor.parent!==node.parent
+ if(changedLevel){
+  for(let p=cursor.parent;p!==root;p=p.parent)p.open=false
+ }
  cursor=node
  for(let n=node;n.parent&&n.parent!==root;n=n.parent){
   n.parent.open=true
@@ -1165,15 +1167,14 @@ function tick(){
 const tvKey='poliview.tv.v2'
 function storeTV(){
  try{
-  const opened=[],levels=[],paths=new Map()
+  const levels=[],paths=new Map()
   function visit(n,path){
    paths.set(n,path)
-   if(n.open)opened.push(path)
    if(n.children)levels.push([path,n.children.indexOf(n.last),n.gridRow||0,n.slot])
    n.children?.forEach((child,i)=>visit(child,[...path,i]))
   }
   visit(root,[])
-  localStorage.setItem(tvKey,JSON.stringify({prefs,opened,levels,focus:paths.get(cursor),progress:all.map(v=>[v.pos||0,!!v.seen])}))
+  localStorage.setItem(tvKey,JSON.stringify({prefs,levels,focus:paths.get(cursor),progress:all.map(v=>[v.pos||0,!!v.seen])}))
  }catch{}
 }
 function restoreTV(){
@@ -1183,7 +1184,6 @@ function restoreTV(){
   const get=path=>path.reduce((n,i)=>n?.children?.[i],root)
   data.progress.forEach(([pos,seen],i)=>Object.assign(all[i],{pos,seen}))
   syncRecent()
-  data.opened.forEach(path=>{const n=get(path);if(n?.children)n.open=true})
   for(const [path,index,row,slot] of data.levels||[]){
    const folder=get(path)
    if(folder?.children)Object.assign(folder,{last:folder.children[index],gridRow:row,slot})
@@ -1347,7 +1347,12 @@ function gallery(){
   if(mark){c.fillStyle=color;c.beginPath();c.arc(right-10,y,4,0,Math.PI*2);c.fill()}
   const size=(narrow?22:29)*fontScale,avail=right-start-8-(mark?16:0)
   titleLabel(node.name.toUpperCase(),start+4,y,size,color,avail,on)
-  hit(p+2,y-rh/2,side-4,rh,()=>{reveal(node);node.v?draw():activate()})
+  hit(p+2,y-rh/2,side-4,rh,()=>{
+   const close=node.open
+   reveal(node)
+   if(close||node.v)draw()
+   else activate()
+  })
  })
  const margin=narrow?12:23,gy=top+(narrow?53:66),gw=width-margin*2
  const heading=selected<0?group.name:cursor.v?.name||cursor.name
