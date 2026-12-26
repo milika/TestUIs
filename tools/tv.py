@@ -19,4 +19,5 @@ s=s.replace('const repeat=()=>{held=true;tap(i);repeatTimer=setTimeout(repeat,12
 s=s.replace("setInterval(()=>{if(play&&!paused&&++play.pos>=play.min*60){play.seen=true;play.pos=0;play=null;syncRecent()}draw()},1000)",'setInterval(tick,1000)')
 s=s.replace('const names=play?', "if(trackMenu&&play){labels[1]='↑';labels[2]='OK';labels[3]='↓'}\n const names=trackMenu&&play?['Back','Up','OK','Down','Fullscreen']:play?")
 s=s.replace(' if(i===1||i===3)return move',' if(trackMenu&&(i===1||i===3))return move(i===1?-1:1)\n if(i===1||i===3)return move')
+s=s.replace('digits.length===2','digits.length>=String(count).length').replace("['Back','Left','Up','OK','Down','Right']", "['Back','Left, back','Up','OK','Down','Right, enter']")
 Path('docs/v2/index.html').write_text(s)

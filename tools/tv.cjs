@@ -39,6 +39,24 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   keys.ArrowDown();snap('audio');back();back();back()
   recent.open=false;keys.Home()
   assert.equal(back(),false)
+  for(const section of [recent,recommended]){
+   reveal(section);keys.ArrowRight();assert.equal(panel(),section)
+   assert.equal(section.children.length,37)
+   for(let batch=0;batch<3;batch++){
+    const before=section.children.length
+    keys.End();assert(cursor.more);check()
+    if(!batch)snap('more')
+    keys.ArrowRight();assert.equal(section.children.length,before+24)
+    assert.equal(cursor,section.children[before-1]);assert(section.children.at(-1).more)
+    check()
+   }
+   const selected=cursor
+   keys.ArrowLeft();assert.equal(cursor,section);assert(!section.open)
+   tap(5);assert.equal(cursor,selected);tap(1);assert.equal(cursor,section)
+  }
+  storeTV();keys.Home();restoreTV();draw()
+  assert.equal(recent.children.length,109);assert.equal(recommended.children.length,109)
+  keys.Home()
   assert(repeatDelay(2200)<repeatDelay(1100)&&repeatDelay(1100)<repeatDelay(0))
   keys.F2();check();snap('settings');settingsNode.open=false;keys.Home()
  }
