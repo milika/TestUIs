@@ -49,3 +49,15 @@ For a browser-free layout test, install @napi-rs/canvas and run `node tools/layo
 Up and Down move through the visible tree. Enter expands or collapses a folder, changes a setting or starts the selected video demo. Back closes the current folder or selects its parent. Click a right-hand tile to select it and double-click to activate it. The grid advances by one row when the selection crosses an edge. Long selected titles scroll in both directions. Left and Right are inactive in the tree.
 
 Edit `docs/v1/tree.js`, then run `python tools/home.py` to rebuild the v1 page from the main demo shell. Run `node tools/home.cjs` with @napi-rs/canvas to check navigation and layouts.
+
+## TV v2
+
+[Launch TV v2](https://milika.github.io/TestUIs/v2/). This is a separate canvas prototype. The media, audio track and subtitle changes are simulated.
+
+Up and Down move sequentially. Hold either to accelerate. OK toggles folders or starts playback. Back moves to the parent while leaving branches expanded. Hold Back to reach Home when the host delivers the key. At the Home root, Back passes through to the host.
+
+During playback, OK pauses or resumes, Left and Right seek, Up shows controls and Down opens the audio and subtitle demo. Back dismisses an overlay before leaving playback. Mobile controls stay below the canvas.
+
+Settings provides Compact, Standard and Large layouts and adjustable TV margins. The page saves local preferences, progress and tree state on page hide. The canvas dims after three idle minutes while browsing or paused.
+
+Edit tools/tv.js and run `python tools/tv.py` to generate docs/v2/index.html from the V1 shell. Test with `node tools/tv.cjs` and @napi-rs/canvas.

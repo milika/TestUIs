@@ -1,0 +1,54 @@
+const {createCanvas,Image,Path2D,GlobalFonts}=require('@napi-rs/canvas'), fs=require('fs'),assert=require('assert')
+let canvas=createCanvas(1,1),vw=1440,vh=1080
+canvas.getBoundingClientRect=()=>({width:vw,height:vh,left:0,top:0})
+const style={setProperty(){}},nav={style,classList:{toggle(){}},children:Array.from({length:6},()=>({setAttribute(){},classList:{toggle(){}},addEventListener(){},blur(){}})),offsetHeight:0}
+canvas.style=style
+const document={querySelector:k=>k==='nav'?nav:canvas,createElement:()=>({}),body:{appendChild(){}},fonts:{load:async()=>[1]}}
+const window={devicePixelRatio:1,addEventListener(){}},addEventListener=()=>{},setInterval=()=>{},ResizeObserver=class{observe(){}}
+GlobalFonts.registerFromPath('fonts/VCR_OSD_MONO_1.001.ttf','PV9')
+GlobalFonts.registerFromPath('fonts/orbitron.ttf','PV6')
+const script=fs.readFileSync('docs/v2/index.html','utf8').split('<script>')[1].split('</script>')[0]
+eval(fs.readFileSync('docs/stills.js','utf8')+script+`
+setTimeout(async()=>{
+for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,568],[1024,768],[2560,1080],[768,950]]){
+ vw=a;vh=b;nav.offsetHeight=a<900?64:0;canvas.clientHeight=b
+ resize()
+ function snap(n){if(process.env.SNAP)fs.writeFileSync('../tv'+a+n+'.png',canvas.toBuffer('image/png'))}
+ function check(){
+  assert(visibleRows.some(r=>r.node===cursor))
+  for(let n=cursor.parent;n!==root;n=n.parent)assert(visibleRows.some(r=>r.node===n))
+  for(let v of buttons)assert(v.x>=0&&v.y>=0&&v.y+v.h<=H+1&&v.x+v.w<=W+1,JSON.stringify([a,b,W,H,v]))
+ }
+ check();snap('')
+ for(const mode of [0,1,2]){
+  prefs[0]=mode;prefs[8]=mode;draw();check()
+  reveal(shows.children[1].children[0].children[0]);draw()
+  for(let i=0;i<24;i++){check();move(1)}
+  for(let i=0;i<24;i++){move(-1);check()}
+  for(const r of rowsFor())if(r.node.children)r.node.open=false
+  keys.Home()
+ }
+ prefs[0]=prefs[8]=1;draw()
+ if(a===1920){
+  const click=(n,detail)=>{
+   const v=buttons.filter(b=>b.x>W*.35)[n]
+   screenEl.onclick({clientX:(v.x+4)*a/W,clientY:(v.y+5)*b/H,detail})
+  }
+  click(0,1);assert(!play);click(0,2);assert(play)
+  keys.ArrowDown();snap('audio');back();back();back()
+  recent.open=false;keys.Home()
+  assert.equal(back(),false)
+  assert(repeatDelay(2200)<repeatDelay(1100)&&repeatDelay(1100)<repeatDelay(0))
+  keys.F2();check();snap('settings');settingsNode.open=false;keys.Home()
+ }
+ reveal(shows.children[0]);activate();check();snap('show')
+ reveal(shows.children[0].children[0].children[0]);draw()
+ for(let i=0;i<23;i++){move(1);check()}
+ await new Promise(done=>setTimeout(done,120));draw();snap('episode')
+ keys.Enter();assert(play);const position=play.pos;keys.ArrowRight();assert.equal(play.pos,position+10);keys.ArrowLeft();assert.equal(play.pos,position);keys.ArrowDown();assert(trackMenu);keys.Enter();back();back();back();assert(!play)
+ for(let i=0;i<3;i++)back()
+ assert.equal(cursor,shows);assert(shows.open)
+ for(const r of rowsFor())if(r.node.children)r.node.open=false
+ keys.Home();assert.equal(cursor,recent);console.log('passed',a,b)
+}
+},800)`)
