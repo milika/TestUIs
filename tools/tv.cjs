@@ -30,7 +30,7 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  for(const state of [0,1]){
   if(state){drawn.length=0;activate();check()}
   const labels=drawn.join(' ')
-  assert(labels.includes('RESOLUTION')&&labels.includes(a+' x '+b+' PX')&&labels.includes('OF 16:9')&&labels.includes('OF 1080P'))
+  assert(labels.includes('CRT FPS')&&labels.includes('RESOLUTION')&&labels.includes(a+' x '+b+' PX')&&labels.includes('OF 16:9')&&labels.includes('OF 1080P'))
  }
  c.fillText=originalText;keys.Home()
  if(a===1920||a===1280){
@@ -43,6 +43,7 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   assert.equal(displayInfo(1024,768)[2],'ASPECT 75% OF 16:9')
   const probe=createCanvas(120,120).getContext('2d')
   probe.drawImage(logos.jellyfin,0,0)
+  assert.deepEqual(Array.from(probe.getImageData(60,60,1,1).data),[255,191,0,255])
   const alpha=(x,y)=>probe.getImageData(x,y,1,1).data[3]
   assert(alpha(60,60)>200&&alpha(60,36)===0&&alpha(8,8)===0)
   const exact=(actual,expected)=>assert(Math.abs(actual-expected)<.001,JSON.stringify([actual,expected]))
@@ -71,6 +72,15 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  }
  prefs[0]=prefs[8]=1;draw()
  if(a===1920){
+  const longNode=recent.children[2],oldShow=longNode.v.show
+  longNode.v.show='A VERY LONG SHOW NAME THAT MUST SCROLL'
+  const capture=[],fill=c.fillText
+  c.fillText=function(...args){capture.push(args);return fill.apply(this,args)}
+  draw();assert(capture.some(args=>args[0].startsWith('A VERY')&&args[0].endsWith('…')&&args.length===3))
+  reveal(longNode);draw();moving.forEach(fn=>fn(marqueeStart+1500))
+  const offsets=capture.filter(args=>args[0]===longNode.v.show&&args.length===3).map(args=>args[1])
+  assert(offsets.length>=2&&offsets.at(-1)<offsets[0])
+  c.fillText=fill;longNode.v.show=oldShow;keys.Home()
   const click=(n,detail)=>{
    const v=buttons.filter(b=>b.x>W*.29)[n]
    screenEl.onclick({clientX:(v.x+4)*a/W,clientY:(v.y+5)*b/H,detail})

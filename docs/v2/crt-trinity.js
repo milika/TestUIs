@@ -3,7 +3,7 @@
  * Based on bone-machine/CRT-Trinity (MIT); see CRT-Trinity-LICENSE.txt.
  * Ports the shared Gaussian beam, aperture grille, optical halation,
  * quarter-resolution bloom and filmic composite. No ReShade host,
- * native-source reconstruction, geometry, interference or temporal passes.
+ * native-source reconstruction, geometry, interference or phosphor history.
  */
 function createTrinity(source,host){
  const output=document.createElement('canvas')
@@ -19,6 +19,7 @@ function createTrinity(source,host){
  }`
  const header=`#version 300 es
  precision highp float;
+ precision highp int;
  in vec2 uv;
  out vec4 frag;
  uniform sampler2D image,glow;
@@ -107,13 +108,34 @@ function createTrinity(source,host){
   frag+=(texture(image,uv-stp*4.)+texture(image,uv+stp*4.))*.0162162162;
  }`
  const composite=header+`
+ uniform float frameClock;
+ // CRT-Trinity output-pixel grain, animated at its reference 60 Hz clock.
+ float noiseValue(uvec2 cell,uint frame,uint channel){
+  uint v=(cell.x*0x9e3779b9u)^(cell.y*0x85ebca6bu)^(frame*0xc2b2ae35u)^(channel*0x27d4eb2fu);
+  v^=v>>16u;v*=0x7feb352du;v^=v>>15u;v*=0x846ca68bu;v^=v>>16u;
+  return float(v>>8u)/16777216.;
+ }
+ float animatedGrain(uint channel){
+  uvec2 cell=uvec2(gl_FragCoord.xy);
+  uint frame=uint(floor(frameClock));
+  float t=smoothstep(0.,1.,fract(frameClock));
+  float v=mix(noiseValue(cell,frame,channel),noiseValue(cell,(frame+1u)%640u,channel),t);
+  return (v-.5)*inversesqrt(t*t+(1.-t)*(1.-t));
+ }
  void main(){
   vec4 spill=texture(glow,uv);
   vec3 c=max(texture(image,uv).rgb*storageScale+.15*spill.rgb*storageScale+.15*spill.a*mix(vec3(1.),vec3(1.,.72,.48),.3),vec3(0.));
   float y=max(dot(c,weights),.00001),x=max(y-.004,0.);
   float mapped=x*(6.2*x+.5)/(x*(6.2*x+1.7)+.06);
   c*=mapped/y;
-  frag=vec4(c/max(1.,peak(c)),1.);
+  c/=max(1.,peak(c));
+  vec3 grain=mix(vec3(animatedGrain(0u)),vec3(animatedGrain(1u),animatedGrain(2u),animatedGrain(3u)),.71);
+  float lum=dot(c,weights);
+  vec3 delta=grain*inversesqrt(.71*.71+.29*.29)*1.03923048*.06*mix(1.,lum*lum,.15);
+  vec3 room=min(c,1.-c);
+  c+=clamp(delta,-room,room);
+  c*=1.-.003*(sin(50.*frameClock+(1.-uv.y)*2.)*.5+.5);
+  frag=vec4(c,1.);
  }`
  function compile(type,code){
   const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader)
@@ -125,7 +147,7 @@ function createTrinity(source,host){
   gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);gl.deleteShader(vs);gl.deleteShader(fs)
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
   const result={p}
-  for(const name of ['image','glow','resolution','axis','storageScale'])result[name]=gl.getUniformLocation(p,name)
+  for(const name of ['image','glow','resolution','axis','storageScale','frameClock'])result[name]=gl.getUniformLocation(p,name)
   return result
  }
  try{
@@ -154,32 +176,46 @@ function createTrinity(source,host){
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);gl.uniform1i(p.image,0)
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,secondary);gl.uniform1i(p.glow,1)
    gl.uniform2f(p.resolution,w,h);gl.uniform2f(p.axis,x,y);gl.uniform1f(p.storageScale,storageScale)
+   if(p.frameClock!==null)gl.uniform1f(p.frameClock,clock)
    gl.drawArrays(gl.TRIANGLES,0,3)
   }
-  function paint(){
+  let dirty=true,frames=0,since=null,fps=null,clock=0
+  function paint(now){
    pending=0
    if(!strength||lost||!source.width||!source.height)return
    try{
-    if(w!==source.width||h!==source.height){
-     output.width=w=source.width;output.height=h=source.height;qw=Math.max(1,Math.ceil(w/4));qh=Math.max(1,Math.ceil(h/4))
-     gl.activeTexture(gl.TEXTURE0);allocate(emission,w,h);allocate(a,qw,qh);allocate(b,qw,qh)
+    clock=(now*.06)%640
+    // Reuse the scene and blur textures until the UI actually changes.
+    if(dirty){
+     dirty=false
+     if(w!==source.width||h!==source.height){
+      output.width=w=source.width;output.height=h=source.height;qw=Math.max(1,Math.ceil(w/4));qh=Math.max(1,Math.ceil(h/4))
+      gl.activeTexture(gl.TEXTURE0);allocate(emission,w,h);allocate(a,qw,qh);allocate(b,qw,qh)
+     }
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,input)
+     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
+     pass(programs[0],input,emission,w,h)
+     pass(programs[1],emission,a,qw,qh)
+     pass(programs[2],a,b,qw,qh,1,0)
+     pass(programs[2],b,a,qw,qh,0,1)
     }
-    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,input)
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
-    pass(programs[0],input,emission,w,h)
-    pass(programs[1],emission,a,qw,qh)
-    pass(programs[2],a,b,qw,qh,1,0)
-    pass(programs[2],b,a,qw,qh,0,1)
     pass(programs[3],emission,null,w,h,0,0,a)
     output.style.opacity=String(strength===1?.5:1)
     output.style.display='block'
+    if(since===null||now-since>2500){since=now;frames=0;fps=null}
+    else if(++frames&&now-since>=1000){
+     fps=Math.round(frames*1000/(now-since));frames=0;since=now
+    }
+    pending=requestAnimationFrame(paint)
    }catch(err){lost=true;output.style.display='none';console.warn('CRT-Trinity disabled:',err)}
   }
   host.appendChild(output)
   output.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;output.style.display='none'})
   output.addEventListener('webglcontextrestored',()=>{output.remove();crt=null;updateCRT()})
-  return {render(mode){
+  return {get fps(){return lost?'UNAVAILABLE':fps??'...'},render(mode){
+   dirty=true
+   if(!mode||!strength){since=null;fps=null}
    strength=mode
    if(!mode){output.style.display='none';if(pending)cancelAnimationFrame(pending);pending=0}
    else if(!lost){

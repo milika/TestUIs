@@ -51,7 +51,7 @@ block('function draw(){','let digits=',"""function draw(){
  }else gallery()
  updateCRT()
 }""")
-s=s.replace('<script src="../stills.js"></script>','<script src="../stills.js"></script>\n<script src="crt-trinity.js"></script>')
+s=s.replace('<script src="../stills.js"></script>','<script src="../stills.js"></script>\n<script src="crt-trinity.js?v=live1"></script>')
 import json
 logos={p.stem:'data:image/svg+xml;base64,'+b64encode(p.read_bytes()).decode('ascii') for p in Path('docs/v2/assets').glob('*.svg')}
 s=s.replace('resize()\nsetInterval(tick,1000)','initLogos('+json.dumps(logos)+')\nresize()\nsetInterval(tick,1000)')
