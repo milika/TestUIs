@@ -14,7 +14,7 @@ const script=fs.readFileSync('docs/v2/index.html','utf8').split('<script>')[1].s
 const runtime=script.replace(/"data:image\/svg\+xml;base64,([^"]+)"/g,(_,b64)=>"Buffer.from('"+b64+"','base64')")
 eval(fs.readFileSync('docs/stills.js','utf8')+runtime+`
 setTimeout(async()=>{
-for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,568],[1024,768],[2560,1080],[768,950]]){
+for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,568],[1024,768],[2560,1080],[768,950]].filter(([w])=>!process.env.WIDTH||w===Number(process.env.WIDTH))){
  vw=a;vh=b;nav.offsetHeight=a<900?64:0;canvas.clientHeight=b
  resize()
  function snap(n){if(process.env.SNAP)fs.writeFileSync('../tv'+a+n+'.png',canvas.toBuffer('image/png'))}
@@ -27,11 +27,17 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  if(a===1920||a===1280){
   assert(Object.values(logos).every(img=>img.naturalWidth>0))
   const tiles=buttons.filter(v=>v.x>W*.29)
-  assert.equal(tiles.length,16);assert.equal(new Set(tiles.map(v=>v.y)).size,4)
+  assert.equal(tiles.length,20);assert.equal(new Set(tiles.map(v=>v.y)).size,4)
+  const stillHeight=tiles[0].h-Math.ceil(Math.min(24,tiles[0].w/9.5)*2.12)
+  assert(Math.abs(tiles[0].w/stillHeight-16/9)<.15)
+  const probe=createCanvas(120,120).getContext('2d')
+  probe.drawImage(logos.jellyfin,0,0)
+  const alpha=(x,y)=>probe.getImageData(x,y,1,1).data[3]
+  assert(alpha(60,60)>200&&alpha(60,36)===0&&alpha(8,8)===0)
   const exact=(actual,expected)=>assert(Math.abs(actual-expected)<.001,JSON.stringify([actual,expected]))
   exact(gapUnit()*a/W,24*a/1920)
   exact(tiles[1].x-tiles[0].x-tiles[0].w,gapUnit())
-  exact(tiles[4].y-tiles[0].y-tiles[0].h,gapUnit())
+  exact(tiles[5].y-tiles[0].y-tiles[0].h,gapUnit())
   assert(!settingsNode.children.some(n=>['Phosphor','Glow','Scanlines','Safe margins'].includes(n.name)))
   assert.deepEqual(pages.setup[2][2].opts,['Off','Low','High'])
  }
@@ -54,7 +60,7 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
  prefs[0]=prefs[8]=1;draw()
  if(a===1920){
   const click=(n,detail)=>{
-   const v=buttons.filter(b=>b.x>W*.35)[n]
+   const v=buttons.filter(b=>b.x>W*.29)[n]
    screenEl.onclick({clientX:(v.x+4)*a/W,clientY:(v.y+5)*b/H,detail})
   }
   click(0,1);assert(!play);click(0,2);assert(play)

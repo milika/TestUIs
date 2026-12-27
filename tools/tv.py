@@ -10,7 +10,7 @@ s=s.replace('Home v1','TV v2').replace('poliview.cinematic.font','poliview.tv.fo
 s=s.replace('<main>', '<div id="announcement" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div><main>')
 s=s.replace('Text size','Layout').replace("'Normal','Large'","'Standard','Large'").replace('[0,2,1,0,1,9,0,0]','[1,2,1,0,1,9,0,0,1]')
 s=s.replace("'Phosphor','Scanlines','Glow'","'Phosphor','CRT','Glow'")
-s=s.replace('img=new Image();images.set(v.src,img);', 'if(images.size>=36)images.delete(images.keys().next().value)\n  img=new Image();images.set(v.src,img);')
+s=s.replace('img=new Image();images.set(v.src,img);', 'if(images.size>=Math.max(48,visibleTileCount))images.delete(images.keys().next().value)\n  img=new Image();images.set(v.src,img);')
 s=s.replace(' if(!img.naturalWidth)return\n const scale=', ' images.delete(v.src);images.set(v.src,img)\n if(!img.naturalWidth)return\n const scale=')
 block('// Branch nodes own','function draw(){',Path('tools/tv.js').read_text())
 block(' const shade=c.createLinearGradient(0,H-310',' gallery()',' playerOverlay();return\n }')

@@ -307,7 +307,7 @@ function settingValue(i){
  if(i===7)return 'Reset'
  return pages.setup[2][i].opts[prefs[i]]
 }
-let firstRow=0,lastTile,lastClick=0
+let visibleTileCount=0,firstRow=0,lastTile,lastClick=0
 function clickTile(node,event){
  const now=performance.now()
  const again=lastTile===node&&cursor===node&&
@@ -400,7 +400,7 @@ function gallery(){
  const narrow=W<1020,g=gapUnit(),p=g
  const fontScale=[.86,1,1.16,.72][prefs[0]]
  const headerSize=narrow?23:30
- const headerH=Math.max(2*g,headerSize*1.2),bar=p+headerH,top=bar+g
+ const headerH=Math.max(2*g,headerSize*1.2),bar=p+headerH+g,top=bar+g
  const bottom=H-g,side=(W-3*g)*(narrow?.41:.27)
  const x=p+side+g,width=W-p-x
  const group=panel(),list=group.children,selected=list.indexOf(cursor)
@@ -488,13 +488,15 @@ function gallery(){
  label(counter,W-p-margin,top+g+headingSize*.6,(narrow?20:25)*fontScale,hot,counterWidth,'right')
  if(!list.length)return label('NO ITEMS',x+margin,gy+g,21,orange,gw)
  // Use the same margin and inter-card gap in both directions.
- const gap=g,cols=narrow?1:[5,4,3,6][prefs[0]]
+ const gap=g
+ // Fit the number of columns to the screen, preserving the height of the stills.
+ const cols=narrow?1:Math.max(2,Math.round([6,5,4,7][prefs[0]]*(W/H)/(16/9)))
  const cw=(gw-gap*(cols-1))/cols,area=Math.max(1,bottom-gy-g)
- const cap=Math.min(24*fontScale,cw/10)
+ const cap=Math.min(24*fontScale,cw/9.5)
  const captionH=Math.ceil(cap*2.12)
  const lines=narrow?Math.max(1,Math.floor((area+gap)/(cw*9/16+captionH+gap))):
-  Math.max(1,Math.min(Math.round([5,4,3,6][prefs[0]]*(H/W)/(9/16)),Math.floor((area+gap)/(captionH+gap+g))))
- const pitch=(area+gap)/lines,ch=Math.max(1,pitch-captionH-gap)
+  Math.max(1,Math.min([5,4,3,6][prefs[0]],Math.floor((area+gap)/(captionH+gap+g))))
+ const pitch=Math.min((area+gap)/lines,cw*9/16+captionH+gap),ch=Math.max(1,pitch-captionH-gap)
  // Preserve show information when the season directory leaves room below it.
  const showIndex=shows.children.indexOf(group),used=Math.ceil(list.length/cols)*pitch
  if(showIndex>=0&&area-used>g*3+cap*4){
@@ -530,6 +532,7 @@ function gallery(){
   const rest=text.slice(split).trim()
   if(rest)titleLabel(rest,a,b+cap*1.77,cap,gold,cw,selected)
  }
+ visibleTileCount=cols*lines+cols+1
  const page=gridStart(group,selected,cols,lines)
  scrollbar(x+width-g/2,gy,bottom-gy-g,firstRow,lines,Math.ceil(list.length/cols))
  list.slice(page,page+cols*lines).forEach((node,j)=>{
@@ -540,7 +543,7 @@ function gallery(){
    label('LOAD MORE',a+cw/2,b+ch/2,26*fontScale,gold,cw-2*g,'center')
   }else if(v){
    frame(v,a,b,cw,ch)
-   const mark=Math.min(32*fontScale,cw*.14,ch*.28),inset=Math.min(g,ch*.16)
+   const mark=Math.min(32*fontScale,cw*.16,ch*.29),inset=Math.min(g/2,ch*.10)
    sourceMark(a+inset,b+inset,mark,!!v.channel,g)
    if(node.v){
     const meta=v.ep?'E'+pad(v.ep):v.min+'m'
@@ -553,7 +556,7 @@ function gallery(){
     const fade=c.createLinearGradient(0,b+ch*.52,0,b+ch)
     fade.addColorStop(0,'#18121200');fade.addColorStop(1,'#181212')
     rect(a,b+ch*.52,cw,ch*.48,fade)
-    label(overlay.toUpperCase(),a+cw/2,b+ch-mark*.66,1.1*Math.min(24*fontScale,cw*.1),gold,cw-2*g,'center')
+    label(overlay.toUpperCase(),a+cw/2,b+ch-mark*.66,1.1*Math.min(24*fontScale,cw*.1),gold,cw-2*inset,'center')
    }
    if(node.v&&v.pos){rect(a,b+ch-4,cw,4,orange);rect(a,b+ch-4,cw*v.pos/(60*v.min),4,hot)}
   }else{
