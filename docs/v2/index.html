@@ -1079,6 +1079,11 @@ for(const s of series){
 }
 const shows=folder('Shows',Array.from(catalogue,([name,seasons])=>folder(name,seasons,seasons[0].children[0].v)))
 const yt=new Set([...shorts,...videos])
+// Channel names for the sample catalogue.
+const channels=['Lunar Workshop','Field Notes','Deep Sky Lab','Orbital Science','Field Notes','Lunar Workshop','Deep Sky Lab']
+;[...videos,...shorts].forEach((v,i)=>v.channel=channels[i])
+// Append the fourth preset to keep saved layout indices stable.
+pages.setup[2][0].opts.push('Ultra Compact')
 const all=[...series.flatMap(s=>s.eps),...movies,...videos,...shorts]
 const picks=[series[0].eps[23],videos[1],series[2].eps[3],videos[3],series[3].eps[2],shorts[1],movies[2],videos[2],series[4].eps[6],shorts[0],series[5].eps[3],videos[0]]
 // Simulated progress for the initial Home screen.
@@ -1394,6 +1399,21 @@ function galleryFont(face,size){
  const px=fontNames[face]==='VCR HD Vector'?size*.79:size
  return weights[face]+' '+px+'px PV'+face+',monospace'
 }
+function sourceMark(a,b,size,youtube){
+ c.save();c.translate(a,b);c.scale(size/32,size/32)
+ c.fillStyle='#100d10cf';c.fillRect(0,0,38,32)
+ if(youtube){
+  c.fillStyle='#ff1717';c.beginPath();c.roundRect(3,5,32,22,6);c.fill()
+  c.fillStyle='white';c.beginPath();c.moveTo(16,10);c.lineTo(26,16);c.lineTo(16,22);c.fill()
+ }else{
+  const gradient=c.createLinearGradient(7,3,30,29)
+  gradient.addColorStop(0,'#cb81ff');gradient.addColorStop(1,'#20caff')
+  c.strokeStyle=gradient;c.lineJoin='round';c.lineWidth=3
+  c.beginPath();c.moveTo(19,4);c.lineTo(32,27);c.lineTo(6,27);c.closePath();c.stroke()
+  c.fillStyle=gradient;c.beginPath();c.moveTo(19,12);c.lineTo(25,23);c.lineTo(13,23);c.fill()
+ }
+ c.restore()
+}
 function gallery(){
  moving=[]
  const now=performance.now()
@@ -1430,7 +1450,7 @@ function gallery(){
  const bar=vpad+(narrow?40:48),top=bar+(narrow?11:18)
  const bottom=H-vpad,side=narrow?Math.min(305,W*.42):Math.min(480,(W-2*p)*.31)
  const x=p+side+(narrow?12:25),width=W-p-x
- const fontScale=[.86,1,1.16][prefs[0]]
+ const fontScale=[.86,1,1.16,.72][prefs[0]]
  const group=panel(),list=group.children,selected=list.indexOf(cursor)
  const title=group.parent===root?(selected>=0?group.name:'Home'):group.parent.name+' / '+group.name
  const clock=new Date().toTimeString().slice(0,5)
@@ -1473,16 +1493,26 @@ function gallery(){
  scrollbar(p+side-8,top+10,bottom-top-20,first,visible-pins,tree.length)
  const ancestors=new Set()
  for(let n=cursor.parent;n!==root;n=n.parent)ancestors.add(n)
+ const pathColor=prefs[1]===2?'#fff2ad':hot
+ const chosen=shown.findIndex(r=>r.node===cursor)
+ for(let i=0;i<chosen;i++){
+  const {node,level}=shown[i]
+  if(!ancestors.has(node))continue
+  const next=shown.findIndex((r,j)=>j>i&&(r.node===cursor||ancestors.has(r.node)))
+  const ax=p+16+indent*level,ay=top+10+rh*(i+.5),end=ay+rh*(next-i)
+  stroke(ax,ay+10,ax,end,pathColor,2)
+  stroke(ax,end,ax+indent-5,end,pathColor,2)
+ }
  shown.forEach(({node,level},i)=>{
   const y=top+10+rh*(i+.5),a=p+9+indent*level,on=node===cursor
   const start=a+(narrow?17:20),right=p+side-(tree.length>visible?16:10)
   const active=node.parent===cursor.parent
-  const tint=active?gold:ancestors.has(node)?orange:(prefs[1]===2?'#aa7547':gold+'88')
+  const tint=active?gold:ancestors.has(node)?pathColor:(prefs[1]===2?'#aa7547':gold+'88')
   if(node.children){
    c.save();c.translate(a+7,y);if(node.open)c.rotate(Math.PI/2);tri(-6,0,tint);c.restore()
   }else{
    stroke(a,y-rh/2,a,y+(shown[i+1]?.level===level?rh/2:0),orange)
-   stroke(a,y,start-1,y,orange)
+   stroke(a,y,start-1,y,on?pathColor:orange,on?2:1.4)
   }
   if(on)rect(start-1,y-rh/2,right-start+1,rh,hot)
   const color=on?bg:tint,mark=node.v?.pos||node.v?.seen
@@ -1505,10 +1535,11 @@ function gallery(){
  label(counter,W-p-margin,top+(narrow?26:32),(narrow?20:25)*fontScale,hot,counterWidth,'right')
  if(!list.length)return label('NO ITEMS',x+margin,gy+24,21,orange,gw)
  const gap=narrow?14:19
- const cols=narrow?1:Math.max(2,Math.round(gw/[252,279,350][prefs[0]]))
+ const cols=narrow?1:Math.max(2,Math.round(gw/[240,279,350,205][prefs[0]]))
  const cw=(gw-gap*(cols-1))/cols,area=bottom-gy-6
- const captionH=40*fontScale
- const lines=Math.max(1,Math.floor(area/(cw*.48+captionH)))
+ const cap=1.2*Math.min(24*fontScale,cw/10)
+ const captionH=Math.ceil(cap*2.12+8)
+ const lines=Math.max(1,Math.floor(area/(cw*.47+captionH)))
  const pitch=Math.min(area/lines,cw*9/16+captionH),ch=pitch-captionH
  const showIndex=shows.children.indexOf(group)
  const used=Math.ceil(list.length/cols)*pitch
@@ -1529,6 +1560,22 @@ function gallery(){
    row+=(row?' ':'')+word
   }
  }
+ function captionLines(text,a,b,selected){
+  c.save()
+  const face=prefs[5]
+  if(face)c.font=galleryFont(face,cap)
+  const fits=t=>(face?c.measureText(t).width:t.length*cap*.72*1.06)<=cw
+  let split=text.length
+  if(!fits(text)){
+   while(split>1&&!fits(text.slice(0,split)))split--
+   const space=text.lastIndexOf(' ',split)
+   if(space>0)split=space
+  }
+  c.restore()
+  label(text.slice(0,split),a,b+cap*.77,cap,gold,cw)
+  const rest=text.slice(split).trim()
+  if(rest)titleLabel(rest,a,b+cap*1.77,cap,gold,cw,selected)
+ }
  const page=gridStart(group,selected,cols,lines)
  scrollbar(x+width-(narrow?5:10),gy,bottom-gy-10,firstRow,lines,Math.ceil(list.length/cols))
  list.slice(page,page+cols*lines).forEach((node,j)=>{
@@ -1539,11 +1586,21 @@ function gallery(){
    label('LOAD MORE',a+cw/2,b+ch/2,26*fontScale,gold,cw-16,'center')
   }else if(v){
    frame(v,a,b,cw,ch)
-   const fade=c.createLinearGradient(0,b+ch*.45,0,b+ch)
-   fade.addColorStop(0,'#0000');fade.addColorStop(1,'#050202ef')
-   rect(a,b+ch*.45,cw,ch*.55,fade)
-   let overlay=node.children?node.name:v.ep?(group===recent||group===root.children[1]?v.show+' E'+pad(v.ep):'Episode '+pad(v.ep)):yt.has(v)?'YouTube':'Jellyfin'
-   label(overlay.toUpperCase(),a+cw/2,b+ch-23,Math.min(24*fontScale,cw*.1),gold,cw-16,'center')
+   const mark=Math.min(32*fontScale,cw*.14,ch*.28)
+   sourceMark(a+6,b+6,mark,yt.has(v))
+   if(node.v){
+    const meta=v.ep?'E'+pad(v.ep):v.min+'m'
+    const mw=mark*(.55+meta.length*.48)
+    rect(a+cw-6-mw,b+6,mw,mark,'#100d10df')
+    label(meta,a+cw-6-mw/2,b+6+mark/2,mark*.74,'#fff6d0',mw-6,'center')
+   }
+   const overlay=node.children?null:v.channel||((group===recent||group===recommended)?v.show:null)
+   if(overlay){
+    const fade=c.createLinearGradient(0,b+ch*.52,0,b+ch)
+    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#050202ed')
+    rect(a,b+ch*.52,cw,ch*.48,fade)
+    label(overlay.toUpperCase(),a+cw/2,b+ch-mark*.66,Math.min(24*fontScale,cw*.1),gold,cw-14,'center')
+   }
    if(node.v&&v.pos){rect(a,b+ch-4,cw,4,'#41251b');rect(a,b+ch-4,cw*v.pos/(60*v.min),4,hot)}
   }else{
    rect(a,b,cw,ch,'#211813');box(a+1,b+1,cw-2,ch-2,orange,1.6)
@@ -1555,11 +1612,8 @@ function gallery(){
    }
    label((setting?settingValue(node.setting):node.name).toUpperCase(),a+cw/2,b+(setting?ch/2:ch-24),26,gold,cw-16,'center')
   }
-  const caption=node.more?batchSize+" more items":node.children&&!node.cover?node.children.length+(group.parent===shows?' episodes':' videos'):node.v?.name||node.name,cap=Math.min(24*fontScale,cw/10)
-  const info=node.children&&!node.cover?'':node.children?node.children.length+(node.children.length===1?' season':' seasons'):node.v?node.v.min+'m':''
-  const reserve=info.length*cap*.62+9
-  titleLabel(caption,a,b+ch+captionH*.46,cap,gold,cw-reserve,i===selected)
-  label(info,a+cw,b+ch+captionH*.46,cap,orange,reserve,'right')
+  const caption=node.more?batchSize+' more items':node.children&&!node.cover?node.children.length+(group.parent===shows?' episodes':' videos'):node.v?.name||node.name
+  captionLines(caption,a,b+ch,i===selected)
   if(i===selected)box(a-2,b-2,cw+4,ch+4,hot,6)
   hit(a,b,cw,ch+captionH*.83,event=>clickTile(node,event))
  })

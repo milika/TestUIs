@@ -29,8 +29,9 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   assert.equal(localStorage.getItem(fontKey),'VCR HD Vector')
   check();snap('vector');changeSetting(5);assert.equal(prefs[5],0);choose(9)
  }
- for(const mode of [0,1,2]){
-  prefs[0]=mode;prefs[8]=mode;draw();check()
+ for(const mode of [0,1,2,3]){
+  prefs[0]=mode;prefs[8]=mode%3;draw();check()
+  if(mode===3){await new Promise(done=>setTimeout(done,180));draw();assert.equal(settingValue(0),'Ultra Compact');snap('ultra')}
   reveal(shows.children[1].children[0].children[0]);draw()
   for(let i=0;i<24;i++){check();move(1)}
   for(let i=0;i<24;i++){move(-1);check()}

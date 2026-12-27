@@ -58,7 +58,7 @@ While browsing, Left goes back and Right acts as OK. Continue Watching and Recom
 
 During playback, OK pauses or resumes, Left and Right seek, Up shows controls and Down opens the audio and subtitle demo. Back dismisses an overlay before leaving playback. Mobile controls stay below the canvas.
 
-Settings provides Compact, Standard and Large layouts and adjustable TV margins. The page saves local preferences, progress and tree state on page hide. The canvas dims after three idle minutes while browsing or paused.
+Settings provides Ultra Compact, Compact, Standard and Large layouts and adjustable TV margins. The page saves local preferences, progress and tree state on page hide. The canvas dims after three idle minutes while browsing or paused. Thumbnail badges identify the source and episode number or duration. YouTube channel names are illustrative. Titles wrap onto two lines.
 
 Edit tools/tv.js and run `python tools/tv.py` to generate docs/v2/index.html from the V1 shell. Test with `node tools/tv.cjs` and @napi-rs/canvas.
 
