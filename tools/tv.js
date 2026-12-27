@@ -365,6 +365,12 @@ function updateCRT(){
  if(prefs[2]&&!crt)crt=createTrinity(screenEl,document.querySelector('main'))
  crt?.render(prefs[2])
 }
+// Canvas backing pixels exclude the separate touch remote. The pane also excludes the tree.
+function displayInfo(w,h){
+ const pct=n=>Number((100*n).toFixed(1))+'%'
+ const aspect=(w/h)/(16/9)
+ return [w+' x '+h+' PX', 'SCALE '+pct(Math.min(w/1920,h/1080))+' OF 1080P', 'ASPECT '+pct(aspect)+' OF 16:9']
+}
 function gallery(){
  moving=[]
  const now=performance.now()
@@ -479,7 +485,8 @@ function gallery(){
    else activate()
   })
  })
- const margin=g,headingSize=(narrow?23:32)*fontScale,gy=top+g+headingSize*1.2+g,gw=width-2*g
+ const margin=g,headingSize=(narrow?23:32)*fontScale,gw=width-2*g
+ let gy=top+g+headingSize*1.2+g
  const heading=selected<0?group.name:cursor.v?.name||cursor.name
  const total=list.length-(list.at(-1)?.more?1:0)
  const counter=digits||((selected<0||cursor.more?'':pad(selected+1)+' / ')+pad(total))
@@ -487,10 +494,23 @@ function gallery(){
  titleLabel(heading.toUpperCase(),x+margin,top+g+headingSize*.6,headingSize,gold,gw-counterWidth-g,true)
  label(counter,W-p-margin,top+g+headingSize*.6,(narrow?20:25)*fontScale,hot,counterWidth,'right')
  if(!list.length)return label('NO ITEMS',x+margin,gy+g,21,orange,gw)
+ if(group===settingsNode){
+  const w=screenEl.width,h=screenEl.height
+  const [resolution,scaleInfo,aspectInfo]=displayInfo(w,h)
+  const pane=Math.round(width*w/W)+' x '+Math.round((bottom-top)*h/H)+' PX'
+  const info=narrow?['CANVAS '+resolution,'PANE '+pane,scaleInfo,aspectInfo]:
+   ['CANVAS '+resolution+'   /   CONTENT PANE '+pane,scaleInfo+'   /   '+aspectInfo]
+  const size=(narrow?18:22)*Math.min(1,fontScale)
+  for(const row of info){
+   label(row,x+margin,gy+size*.6,size,gold,gw)
+   gy+=size*1.3
+  }
+  gy+=g
+ }
  // Use the same margin and inter-card gap in both directions.
  const gap=g
- // Fit the number of columns to the screen, preserving the height of the stills.
- const cols=narrow?1:Math.max(2,Math.round([6,5,4,7][prefs[0]]*(W/H)/(16/9)))
+ // Standard uses the four-column reference at 16:9.
+ const cols=narrow?1:Math.max(2,Math.round([5,4,3,6][prefs[0]]*(W/H)/(16/9)))
  const cw=(gw-gap*(cols-1))/cols,area=Math.max(1,bottom-gy-g)
  const cap=Math.min(24*fontScale,cw/9.5)
  const captionH=Math.ceil(cap*2.12)
