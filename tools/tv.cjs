@@ -10,7 +10,9 @@ GlobalFonts.registerFromPath('fonts/VCR_OSD_MONO_1.001.ttf','PV9')
 GlobalFonts.registerFromPath('fonts/orbitron.ttf','PV6')
 assert(GlobalFonts.registerFromPath('fonts/vcr-hd-vector.otf','PV12'))
 const script=fs.readFileSync('docs/v2/index.html','utf8').split('<script>')[1].split('</script>')[0]
-eval(fs.readFileSync('docs/stills.js','utf8')+script+`
+// The native canvas decoder accepts SVG buffers rather than SVG data URLs.
+const runtime=script.replace(/"data:image\/svg\+xml;base64,([^"]+)"/g,(_,b64)=>"Buffer.from('"+b64+"','base64')")
+eval(fs.readFileSync('docs/stills.js','utf8')+runtime+`
 setTimeout(async()=>{
 for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,568],[1024,768],[2560,1080],[768,950]]){
  vw=a;vh=b;nav.offsetHeight=a<900?64:0;canvas.clientHeight=b
@@ -22,6 +24,17 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   for(let v of buttons)assert(v.x>=0&&v.y>=0&&v.y+v.h<=H+1&&v.x+v.w<=W+1,JSON.stringify([a,b,W,H,v]))
  }
  check();snap('')
+ if(a===1920||a===1280){
+  assert(Object.values(logos).every(img=>img.naturalWidth>0))
+  const tiles=buttons.filter(v=>v.x>W*.29)
+  assert.equal(tiles.length,16);assert.equal(new Set(tiles.map(v=>v.y)).size,4)
+  const exact=(actual,expected)=>assert(Math.abs(actual-expected)<.001,JSON.stringify([actual,expected]))
+  exact(gapUnit()*a/W,24*a/1920)
+  exact(tiles[1].x-tiles[0].x-tiles[0].w,gapUnit())
+  exact(tiles[4].y-tiles[0].y-tiles[0].h,gapUnit())
+  assert(!settingsNode.children.some(n=>['Phosphor','Glow','Scanlines','Safe margins'].includes(n.name)))
+  assert.deepEqual(pages.setup[2][2].opts,['Off','Low','High'])
+ }
  if(a===1280){
   assert.equal(localId,13);assert.equal(fontNames[12],'VCR HD Vector')
   assert.equal(weights.length,fontNames.length);assert(loaded[12])

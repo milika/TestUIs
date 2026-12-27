@@ -28,7 +28,7 @@ const picks=[series[0].eps[23],videos[1],series[2].eps[3],videos[3],series[3].ep
 const resume=[series[0].eps[12],videos[0],series[2].eps[4],series[4].eps[0],movies[0],series[5].eps[2],videos[2],series[3].eps[0],series[1].eps[1],movies[3],series[0].eps[21],shorts[1]]
 resume.forEach((v,i)=>v.pos||=Math.floor(v.min*60*[.43,.2,.72,.15,.35,.59,.1,.81,.28,.63,.19,.53][i]))
 const recent=collection('Continue Watching',resume)
-const settingsNode=folder('Settings',pages.setup[2].map(({name},setting)=>({name,setting})))
+const settingsNode=folder('Settings',[0,2,4,5,6,7].map(setting=>({name:pages.setup[2][setting].name,setting})))
 const root=folder('Home',[recent,collection('Recommended',picks),shows,collection('Movies',movies),
  collection('YT Shorts',shorts),collection('YT Subscriptions',pages.subs[2]),
  folder('YT Playlists',[collection('Space science',videos),collection('Lunar missions',[videos[0],shorts[0],videos[1],shorts[2]])]),settingsNode])
@@ -100,7 +100,9 @@ function changeSetting(i){
 }
 let controlsUntil=0,trackMenu=false,trackIndex=0,subtitles=false,audioDescription=false
 const isBack=k=>['Escape','Backspace','BrowserBack','GoBack','Back'].includes(k)
-const safe=()=>W<1020?.022:[.02,.05,.07][prefs[8]]
+// One spacing unit: 24 physical CSS pixels on a 1920-pixel-wide canvas.
+const gapUnit=()=>W/80
+const safe=()=>1/80
 const showControls=()=>{controlsUntil=performance.now()+4000}
 function activate(){
  wake()
@@ -191,15 +193,15 @@ function playerOverlay(){
  const inset=Math.ceil(W*safe()),base=H-H*safe()-60
  hit(0,0,W,H,activate)
  if(!trackMenu&&performance.now()>=controlsUntil)return
- rect(0,0,W,H,'#110a0766')
- rect(inset,base-72,W-2*inset,130,'#170f0df0')
+ rect(0,0,W,H,'#18121266')
+ rect(inset,base-72,W-2*inset,130,'#181212f0')
  txt(new Date().toTimeString().slice(0,5),W-inset-119,H*safe()+8,19)
  txt(paused?'Paused':'Playing',inset,H*safe()+8,18)
  txt(play.name,inset+18,base-51,Math.min(22,(W-2*inset-42)/play.name.length/1.16),fg)
  scale(inset+18,base,W-2*inset-36,play)
  if(trackMenu){
   const x=W/2-245,y=H/2-90
-  rect(x,y,490,178,'#181213')
+  rect(x,y,490,178,'#181212')
   txt('Audio / subtitles   Demo',x+16,y+16,16)
   ;['Audio   '+(audioDescription?'Description':'Original'),'Subtitles   '+(subtitles?'English':'Off')].forEach((t,i)=>{
    const b=y+53+i*54
@@ -213,13 +215,13 @@ function playerOverlay(){
 let lastMinute=-1,lastInput=performance.now(),dimmed=false
 function wake(){
  lastInput=performance.now()
- if(dimmed){screenEl.style.opacity='1';dimmed=false;draw()}
+ if(dimmed){document.querySelector('main').style.opacity='1';dimmed=false;draw()}
 }
 for(const type of ['keydown','pointerdown','wheel','focus'])window.addEventListener(type,wake)
 
 function tick(){
  if((!play||paused)&&!dimmed&&performance.now()-lastInput>180000){
-  dimmed=true;screenEl.style.opacity='.42'
+  dimmed=true;document.querySelector('main').style.opacity='.42'
  }
  if(play&&!paused)wake()
  if(play){
@@ -237,7 +239,7 @@ function storeTV(){
    n.children?.forEach((child,i)=>visit(child,[...path,i]))
   }
   visit(root,[])
-  localStorage.setItem(tvKey,JSON.stringify({prefs,levels,batches:[recent.batches,recommended.batches],samples:recent.children.filter(n=>n.sample!==undefined).map(n=>[n.sample,n.v.pos]),focus:paths.get(cursor),progress:all.map(v=>[v.pos||0,!!v.seen])}))
+  localStorage.setItem(tvKey,JSON.stringify({layoutVersion:2,prefs,levels,batches:[recent.batches,recommended.batches],samples:recent.children.filter(n=>n.sample!==undefined).map(n=>[n.sample,n.v.pos]),focus:paths.get(cursor),progress:all.map(v=>[v.pos||0,!!v.seen])}))
  }catch{}
 }
 function restoreTV(){
@@ -259,7 +261,7 @@ function restoreTV(){
    const folder=get(path)
    if(folder?.children)Object.assign(folder,{last:folder.children[index],gridRow:row,slot})
   }
-  const focus=get(data.focus)||recent
+  const focus=(data.layoutVersion!==2&&data.focus?.[0]===root.children.indexOf(settingsNode)?settingsNode:get(data.focus))||recent
   reveal(focus)
   prefs=prefs.map((v,i)=>i===5?v:data.prefs[i]??v)
  }catch{}
@@ -297,7 +299,7 @@ let moving=[],lastPaint=0
 function animateLabels(t){
  framePending=false
  if(play||!moving.length||dimmed)return
- if(t-lastPaint>32){lastPaint=t;moving.forEach(paint=>paint(t))}
+ if(t-lastPaint>32){lastPaint=t;moving.forEach(paint=>paint(t));updateCRT()}
  framePending=true;requestAnimationFrame(animateLabels)
 }
 function settingValue(i){
@@ -337,20 +339,31 @@ function galleryFont(face,size){
  const px=fontNames[face]==='VCR HD Vector'?size*.79:size
  return weights[face]+' '+px+'px PV'+face+',monospace'
 }
-function sourceMark(a,b,size,youtube){
- c.save();c.translate(a,b);c.scale(size/32,size/32)
- c.fillStyle='#100d10cf';c.fillRect(0,0,38,32)
- if(youtube){
-  c.fillStyle='#ff1717';c.beginPath();c.roundRect(3,5,32,22,6);c.fill()
-  c.fillStyle='white';c.beginPath();c.moveTo(16,10);c.lineTo(26,16);c.lineTo(16,22);c.fill()
- }else{
-  const gradient=c.createLinearGradient(7,3,30,29)
-  gradient.addColorStop(0,'#cb81ff');gradient.addColorStop(1,'#20caff')
-  c.strokeStyle=gradient;c.lineJoin='round';c.lineWidth=3
-  c.beginPath();c.moveTo(19,4);c.lineTo(32,27);c.lineTo(6,27);c.closePath();c.stroke()
-  c.fillStyle=gradient;c.beginPath();c.moveTo(19,12);c.lineTo(25,23);c.lineTo(13,23);c.fill()
+// SVGs are embedded in the generated page to work offline as well as on Pages.
+const logos={}
+function initLogos(sources){
+ for(const [name,src] of Object.entries(sources)){
+  const img=logos[name]=new Image()
+  img.onload=draw;img.src=src
  }
- c.restore()
+}
+function drawLogo(name,x,y,w,h){
+ const img=logos[name]
+ if(!img?.naturalWidth)return
+ const k=Math.min(w/img.width,h/img.height),iw=img.width*k,ih=img.height*k
+ c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih)
+}
+function sourceMark(a,b,size,youtube,g){
+ const width=size*(youtube?1.45:1)
+ rect(a,b,width,size,'#181212')
+ const inset=Math.min(g*.25,size*.12)
+ drawLogo(youtube?'youtube':'jellyfin',a+inset,b+inset,width-2*inset,size-2*inset)
+}
+let crt
+function updateCRT(){
+ if(typeof createTrinity!=='function')return
+ if(prefs[2]&&!crt)crt=createTrinity(screenEl,document.querySelector('main'))
+ crt?.render(prefs[2])
 }
 function gallery(){
  moving=[]
@@ -383,12 +396,13 @@ function gallery(){
   }
   c.restore()
  }
- const bg='#181213',gold=fg,orange=prefs[1]===2?'#cd723c':fg+'ab',hot=prefs[1]===2?'#fff440':fg
- const narrow=W<1020,p=Math.round(W*safe()),vpad=Math.round(H*safe())
- const bar=vpad+(narrow?40:48),top=bar+(narrow?11:18)
- const bottom=H-vpad,side=narrow?Math.min(305,W*.42):Math.min(480,(W-2*p)*.31)
- const x=p+side+(narrow?12:25),width=W-p-x
+ const bg='#181212',gold=fg,orange='#D36123',hot='#FFFF30'
+ const narrow=W<1020,g=gapUnit(),p=g
  const fontScale=[.86,1,1.16,.72][prefs[0]]
+ const headerSize=narrow?23:30
+ const headerH=Math.max(2*g,headerSize*1.2),bar=p+headerH,top=bar+g
+ const bottom=H-g,side=(W-3*g)*(narrow?.41:.27)
+ const x=p+side+g,width=W-p-x
  const group=panel(),list=group.children,selected=list.indexOf(cursor)
  const title=group.parent===root?(selected>=0?group.name:'Home'):group.parent.name+' / '+group.name
  const clock=new Date().toTimeString().slice(0,5)
@@ -411,33 +425,37 @@ function gallery(){
  }
  function box(a,b,w,h,color,l=2.5){c.lineWidth=l;c.strokeStyle=color;c.strokeRect(a,b,w,h)}
  rect(0,0,W,H,bg)
- const hy=vpad+(narrow?16:18)
- label('POLIVIEW',p,hy,narrow?23:30,hot,narrow?114:154)
- label('//  '+title.toUpperCase(),p+(narrow?128:184),hy,(narrow?20:26)*fontScale,orange,W-2*p-(narrow?225:316))
- label(clock,W-p,hy,narrow?23:30,gold,narrow?81:116,'right')
- stroke(p,bar,W-p,bar,orange,2.5)
+ const hy=p+headerH/2
+ const logoW=headerH*20.81/34.76,brandW=narrow?114:154
+ drawLogo('poliview',p,p,logoW,headerH)
+ const brandX=p+logoW+g
+ label('POLIVIEW',brandX,hy,headerSize,hot,brandW)
+ const titleX=brandX+brandW+g,clockW=narrow?81:116
+ label('//  '+title.toUpperCase(),titleX,hy,(narrow?20:26)*fontScale,orange,Math.max(1,W-p-clockW-g-titleX))
+ label(clock,W-p,hy,headerSize,gold,clockW,'right')
+ stroke(p,bar,W-p,bar,orange,2)
  box(p,top,side,bottom-top,gold);box(x,top,width,bottom-top,gold)
- const rh=(narrow?35:39)*fontScale,indent=narrow?14:20
- const visible=Math.floor((bottom-top-20)/rh)
+ const rh=(narrow?35:39)*fontScale,indent=Math.max(g,narrow?12:g)
+ const visible=Math.max(1,Math.floor((bottom-top-2*g)/rh))
  function scrollbar(cx,y,h,start,capacity,total){
   if(total<=capacity||capacity<=0)return
-  const length=Math.max(18,h*capacity/total)
+  const length=Math.max(g,h*capacity/total)
   const offset=(h-length)*Math.min(1,start/(total-capacity))
-  stroke(cx,y,cx,y+h,orange.slice(0,7)+'77',2)
+  stroke(cx,y,cx,y+h,orange,2)
   stroke(cx,y+offset,cx,y+offset+length,hot,3)
  }
  const tree=rowsFor(),shown=treeWindow(tree,visible)
  const pins=shown.indexOf(tree[first])
- scrollbar(p+side-8,top+10,bottom-top-20,first,visible-pins,tree.length)
+ scrollbar(p+side-g/2,top+g,bottom-top-2*g,first,visible-pins,tree.length)
  const ancestors=new Set()
  for(let n=cursor.parent;n!==root;n=n.parent)ancestors.add(n)
- const pathColor=prefs[1]===2?'#fff2ad':hot
+ const pathColor=hot
  const chosen=shown.findIndex(r=>r.node===cursor)
  shown.forEach(({node,level},i)=>{
-  const y=top+10+rh*(i+.5),a=p+9+indent*level,on=node===cursor
-  const start=a+(narrow?17:20),right=p+side-(tree.length>visible?16:10)
+  const y=top+g+rh*(i+.5),a=p+g+indent*level,on=node===cursor
+  const start=a+Math.max(g,narrow?15:18),right=p+side-g
   const active=node.parent===cursor.parent
-  const tint=active?gold:ancestors.has(node)?pathColor:(prefs[1]===2?'#aa7547':gold+'88')
+  const tint=active?gold:ancestors.has(node)?pathColor:orange
   if(node.children){
    c.save();c.translate(a+7,y);if(node.open)c.rotate(Math.PI/2);tri(-6,0,tint);c.restore()
   }else{
@@ -451,8 +469,8 @@ function gallery(){
   }
   if(on)rect(start-1,y-rh/2,right-start+1,rh,hot)
   const color=on?bg:tint,mark=node.v?.pos||node.v?.seen
-  if(mark){c.fillStyle=color;c.beginPath();c.arc(right-10,y,4,0,Math.PI*2);c.fill()}
-  const size=(narrow?22:29)*fontScale,avail=right-start-8-(mark?16:0)
+  if(mark){c.fillStyle=on?bg:gold;c.beginPath();c.arc(right-10,y,4,0,Math.PI*2);c.fill()}
+  const size=(narrow?22:29)*fontScale,avail=Math.max(1,right-start-8-(mark?16:0))
   titleLabel(node.name.toUpperCase(),start+4,y,size,color,avail,on)
   hit(p+2,y-rh/2,side-4,rh,()=>{
    const close=node.open
@@ -461,35 +479,36 @@ function gallery(){
    else activate()
   })
  })
- const margin=narrow?12:23,gy=top+(narrow?53:66),gw=width-margin*2
+ const margin=g,headingSize=(narrow?23:32)*fontScale,gy=top+g+headingSize*1.2+g,gw=width-2*g
  const heading=selected<0?group.name:cursor.v?.name||cursor.name
  const total=list.length-(list.at(-1)?.more?1:0)
  const counter=digits||((selected<0||cursor.more?'':pad(selected+1)+' / ')+pad(total))
  const counterWidth=selected<0?(narrow?42:75):(narrow?86:118)
- titleLabel(heading.toUpperCase(),x+margin,top+(narrow?26:32),(narrow?23:32)*fontScale,gold,gw-counterWidth-12,true)
- label(counter,W-p-margin,top+(narrow?26:32),(narrow?20:25)*fontScale,hot,counterWidth,'right')
- if(!list.length)return label('NO ITEMS',x+margin,gy+24,21,orange,gw)
- const gap=narrow?14:19
- const cols=narrow?1:Math.max(2,Math.round(gw/[240,279,350,205][prefs[0]]))
- const cw=(gw-gap*(cols-1))/cols,area=bottom-gy-6
+ titleLabel(heading.toUpperCase(),x+margin,top+g+headingSize*.6,headingSize,gold,gw-counterWidth-g,true)
+ label(counter,W-p-margin,top+g+headingSize*.6,(narrow?20:25)*fontScale,hot,counterWidth,'right')
+ if(!list.length)return label('NO ITEMS',x+margin,gy+g,21,orange,gw)
+ // Use the same margin and inter-card gap in both directions.
+ const gap=g,cols=narrow?1:[5,4,3,6][prefs[0]]
+ const cw=(gw-gap*(cols-1))/cols,area=Math.max(1,bottom-gy-g)
  const cap=Math.min(24*fontScale,cw/10)
- const captionH=Math.ceil(cap*2.12+8)
- const lines=Math.max(1,Math.floor(area/(cw*.47+captionH)))
- const pitch=Math.min(area/lines,cw*9/16+captionH),ch=pitch-captionH
- const showIndex=shows.children.indexOf(group)
- const used=Math.ceil(list.length/cols)*pitch
- if(showIndex>=0&&area-used>(narrow?365:185)){
-  const y=gy+used+14,h=area-used-28,w=narrow?gw:Math.min(gw*.45,h*1.78)
+ const captionH=Math.ceil(cap*2.12)
+ const lines=narrow?Math.max(1,Math.floor((area+gap)/(cw*9/16+captionH+gap))):
+  Math.max(1,Math.min(Math.round([5,4,3,6][prefs[0]]*(H/W)/(9/16)),Math.floor((area+gap)/(captionH+gap+g))))
+ const pitch=(area+gap)/lines,ch=Math.max(1,pitch-captionH-gap)
+ // Preserve show information when the season directory leaves room below it.
+ const showIndex=shows.children.indexOf(group),used=Math.ceil(list.length/cols)*pitch
+ if(showIndex>=0&&area-used>g*3+cap*4){
+  const y=gy+used,h=area-used,w=narrow?gw:Math.min(gw*.45,h*1.78)
   const photoH=Math.min(w*.64,h*(narrow?.4:1))
   frame(group.cover,x+margin,y,w,photoH)
-  const left=x+margin+(narrow?0:w+18),room=narrow?gw:gw-w-18,infoTop=y+(narrow?photoH+12:0)
-  label('JELLYFIN  /  '+list.reduce((sum,n)=>sum+n.children.length,0)+' EPISODES',left,infoTop+20,22,orange,room)
+  const left=x+margin+(narrow?0:w+g),room=narrow?gw:gw-w-g,infoTop=y+(narrow?photoH+g:0)
+  label('JELLYFIN  /  '+list.reduce((sum,n)=>sum+n.children.length,0)+' EPISODES',left,infoTop+cap*.6,cap,orange,room)
   const textSize=Math.min(23*fontScale,room/10)
   const words=descriptions[showIndex].split(' ')
-  let row='',lineY=infoTop+54
+  let row='',lineY=infoTop+cap*1.2+g
   for(const word of [...words,'']){
    if(!word||(row+' '+word).length*textSize*.61>room){
-    if(lineY<y+h-9)label(row,left,lineY,textSize,gold,room)
+    if(lineY<y+h-textSize*.6)label(row,left,lineY,textSize,gold,room)
     row='';lineY+=textSize*1.22
    }
    row+=(row?' ':'')+word
@@ -512,44 +531,44 @@ function gallery(){
   if(rest)titleLabel(rest,a,b+cap*1.77,cap,gold,cw,selected)
  }
  const page=gridStart(group,selected,cols,lines)
- scrollbar(x+width-(narrow?5:10),gy,bottom-gy-10,firstRow,lines,Math.ceil(list.length/cols))
+ scrollbar(x+width-g/2,gy,bottom-gy-g,firstRow,lines,Math.ceil(list.length/cols))
  list.slice(page,page+cols*lines).forEach((node,j)=>{
   const i=page+j,a=x+margin+j%cols*(cw+gap),b=gy+Math.floor(j/cols)*pitch
   const v=node.v||node.cover,setting=node.setting!==undefined
   if(node.more){
-   rect(a,b,cw,ch,'#211813');box(a+1,b+1,cw-2,ch-2,orange,1.6)
-   label('LOAD MORE',a+cw/2,b+ch/2,26*fontScale,gold,cw-16,'center')
+   rect(a,b,cw,ch,bg);box(a+1,b+1,cw-2,ch-2,orange,1.6)
+   label('LOAD MORE',a+cw/2,b+ch/2,26*fontScale,gold,cw-2*g,'center')
   }else if(v){
    frame(v,a,b,cw,ch)
-   const mark=Math.min(32*fontScale,cw*.14,ch*.28)
-   sourceMark(a+6,b+6,mark,yt.has(v))
+   const mark=Math.min(32*fontScale,cw*.14,ch*.28),inset=Math.min(g,ch*.16)
+   sourceMark(a+inset,b+inset,mark,!!v.channel,g)
    if(node.v){
     const meta=v.ep?'E'+pad(v.ep):v.min+'m'
     const mw=mark*(.55+meta.length*.48)
-    rect(a+cw-6-mw,b+6,mw,mark,'#100d10df')
-    label(meta,a+cw-6-mw/2,b+6+mark/2,mark*.74,gold,mw-6,'center')
+    rect(a+cw-inset-mw,b+inset,mw,mark,bg)
+    label(meta,a+cw-inset-mw/2,b+inset+mark/2,mark*.74,gold,mw-6,'center')
    }
    const overlay=node.children?null:v.channel||((group===recent||group===recommended)?v.show:null)
    if(overlay){
     const fade=c.createLinearGradient(0,b+ch*.52,0,b+ch)
-    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#050202ed')
+    fade.addColorStop(0,'#18121200');fade.addColorStop(1,'#181212')
     rect(a,b+ch*.52,cw,ch*.48,fade)
-    label(overlay.toUpperCase(),a+cw/2,b+ch-mark*.66,1.1*Math.min(24*fontScale,cw*.1),gold,cw-14,'center')
+    label(overlay.toUpperCase(),a+cw/2,b+ch-mark*.66,1.1*Math.min(24*fontScale,cw*.1),gold,cw-2*g,'center')
    }
-   if(node.v&&v.pos){rect(a,b+ch-4,cw,4,'#41251b');rect(a,b+ch-4,cw*v.pos/(60*v.min),4,hot)}
+   if(node.v&&v.pos){rect(a,b+ch-4,cw,4,orange);rect(a,b+ch-4,cw*v.pos/(60*v.min),4,hot)}
   }else{
-   rect(a,b,cw,ch,'#211813');box(a+1,b+1,cw-2,ch-2,orange,1.6)
+   rect(a,b,cw,ch,bg);box(a+1,b+1,cw-2,ch-2,orange,1.6)
    if(!setting){
     c.save();c.translate(a+cw/2,b+ch*.42);c.scale(ch/160,ch/160)
     c.lineWidth=4;c.strokeStyle=gold;c.beginPath()
     c.moveTo(-45,32);c.lineTo(-45,-32);c.lineTo(-12,-32);c.lineTo(-2,-21);c.lineTo(45,-21);c.lineTo(45,32);c.closePath();c.stroke()
     stroke(-45,-11,45,-11,gold,4);c.restore()
    }
-   label((setting?settingValue(node.setting):node.name).toUpperCase(),a+cw/2,b+(setting?ch/2:ch-24),26,gold,cw-16,'center')
+   label((setting?settingValue(node.setting):node.name).toUpperCase(),a+cw/2,b+(setting?ch/2:ch-g),26,gold,cw-2*g,'center')
   }
   const caption=node.more?batchSize+' more items':node.children&&!node.cover?node.children.length+(group.parent===shows?' episodes':' videos'):node.v?.name||node.name
   captionLines(caption,a,b+ch,i===selected)
   if(i===selected)box(a-2,b-2,cw+4,ch+4,hot,6)
-  hit(a,b,cw,ch+captionH*.83,event=>clickTile(node,event))
+  hit(a,b,cw,ch+captionH,event=>clickTile(node,event))
  })
 }
