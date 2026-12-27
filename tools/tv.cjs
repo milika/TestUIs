@@ -24,11 +24,19 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   for(let v of buttons)assert(v.x>=0&&v.y>=0&&v.y+v.h<=H+1&&v.x+v.w<=W+1,JSON.stringify([a,b,W,H,v]))
  }
  check();snap('')
- reveal(settingsNode);draw();check();keys.Home()
+ const drawn=[],originalText=c.fillText
+ c.fillText=function(t,...args){drawn.push(t);return originalText.call(this,t,...args)}
+ reveal(settingsNode);draw();check()
+ for(const state of [0,1]){
+  if(state){drawn.length=0;activate();check()}
+  const labels=drawn.join(' ')
+  assert(labels.includes('RESOLUTION')&&labels.includes(a+' x '+b+' PX')&&labels.includes('OF 16:9')&&labels.includes('OF 1080P'))
+ }
+ c.fillText=originalText;keys.Home()
  if(a===1920||a===1280){
   assert(Object.values(logos).every(img=>img.naturalWidth>0))
   const tiles=buttons.filter(v=>v.x>W*.29)
-  assert.equal(tiles.length,16);assert.equal(new Set(tiles.map(v=>v.y)).size,4)
+  assert.equal(tiles.length,12);assert.equal(new Set(tiles.map(v=>v.y)).size,3)
   assert.equal(new Set(tiles.map(v=>v.x)).size,4)
   assert.deepEqual(displayInfo(1920,1080),['1920 x 1080 PX','SCALE 100% OF 1080P','ASPECT 100% OF 16:9'])
   assert.equal(displayInfo(1280,720)[1],'SCALE 66.7% OF 1080P')
@@ -38,6 +46,7 @@ for(const [a,b] of [[1920,1080],[390,780],[1280,720],[2048,887],[844,338],[360,5
   const alpha=(x,y)=>probe.getImageData(x,y,1,1).data[3]
   assert(alpha(60,60)>200&&alpha(60,36)===0&&alpha(8,8)===0)
   const exact=(actual,expected)=>assert(Math.abs(actual-expected)<.001,JSON.stringify([actual,expected]))
+  exact(tiles[0].h-Math.ceil(Math.min(24,tiles[0].w/9.5)*2.12),tiles[0].w*9/16)
   exact(gapUnit()*a/W,24*a/1920)
   exact(tiles[1].x-tiles[0].x-tiles[0].w,gapUnit())
   exact(tiles[4].y-tiles[0].y-tiles[0].h,gapUnit())

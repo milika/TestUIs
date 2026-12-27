@@ -498,14 +498,18 @@ function gallery(){
   const w=screenEl.width,h=screenEl.height
   const [resolution,scaleInfo,aspectInfo]=displayInfo(w,h)
   const pane=Math.round(width*w/W)+' x '+Math.round((bottom-top)*h/H)+' PX'
-  const info=narrow?['CANVAS '+resolution,'PANE '+pane,scaleInfo,aspectInfo]:
-   ['CANVAS '+resolution+'   /   CONTENT PANE '+pane,scaleInfo+'   /   '+aspectInfo]
-  const size=(narrow?18:22)*Math.min(1,fontScale)
-  for(const row of info){
-   label(row,x+margin,gy+size*.6,size,gold,gw)
-   gy+=size*1.3
-  }
-  gy+=g
+  // Keep the resolution visible in the preview and while navigating every setting.
+  const size=narrow?22:29,step=size*1.35
+  const info=narrow?['RESOLUTION',resolution,'CONTENT PANE',pane,scaleInfo,aspectInfo]:
+   ['RESOLUTION  '+resolution,'CONTENT PANE  '+pane,scaleInfo,aspectInfo]
+  const height=2*g+step*(narrow?info.length:2)
+  box(x+margin,gy,gw,height,orange,2)
+  info.forEach((row,i)=>{
+   const col=narrow?0:i%2,line=narrow?i:Math.floor(i/2)
+   const cell=narrow?gw:gw/2
+   label(row,x+margin+g+col*cell,gy+g+step*(line+.5),size,i===0||(narrow&&i===1)?hot:gold,cell-2*g)
+  })
+  gy+=height+g
  }
  // Use the same margin and inter-card gap in both directions.
  const gap=g
@@ -514,9 +518,10 @@ function gallery(){
  const cw=(gw-gap*(cols-1))/cols,area=Math.max(1,bottom-gy-g)
  const cap=Math.min(24*fontScale,cw/9.5)
  const captionH=Math.ceil(cap*2.12)
- const lines=narrow?Math.max(1,Math.floor((area+gap)/(cw*9/16+captionH+gap))):
-  Math.max(1,Math.min([5,4,3,6][prefs[0]],Math.floor((area+gap)/(captionH+gap+g))))
- const pitch=Math.min((area+gap)/lines,cw*9/16+captionH+gap),ch=Math.max(1,pitch-captionH-gap)
+ // The width determines the still height. Only complete rows enter the scroll window.
+ const naturalPitch=cw*9/16+captionH+gap
+ const lines=Math.max(1,Math.floor((area+gap)/naturalPitch))
+ const pitch=Math.min(area+gap,naturalPitch),ch=Math.max(1,pitch-captionH-gap)
  // Preserve show information when the season directory leaves room below it.
  const showIndex=shows.children.indexOf(group),used=Math.ceil(list.length/cols)*pitch
  if(showIndex>=0&&area-used>g*3+cap*4){
