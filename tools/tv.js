@@ -433,14 +433,6 @@ function gallery(){
  for(let n=cursor.parent;n!==root;n=n.parent)ancestors.add(n)
  const pathColor=prefs[1]===2?'#fff2ad':hot
  const chosen=shown.findIndex(r=>r.node===cursor)
- for(let i=0;i<chosen;i++){
-  const {node,level}=shown[i]
-  if(!ancestors.has(node))continue
-  const next=shown.findIndex((r,j)=>j>i&&(r.node===cursor||ancestors.has(r.node)))
-  const ax=p+16+indent*level,ay=top+10+rh*(i+.5),end=ay+rh*(next-i)
-  stroke(ax,ay+10,ax,end,pathColor,2)
-  stroke(ax,end,ax+indent-5,end,pathColor,2)
- }
  shown.forEach(({node,level},i)=>{
   const y=top+10+rh*(i+.5),a=p+9+indent*level,on=node===cursor
   const start=a+(narrow?17:20),right=p+side-(tree.length>visible?16:10)
@@ -449,7 +441,12 @@ function gallery(){
   if(node.children){
    c.save();c.translate(a+7,y);if(node.open)c.rotate(Math.PI/2);tri(-6,0,tint);c.restore()
   }else{
-   stroke(a,y-rh/2,a,y+(shown[i+1]?.level===level?rh/2:0),orange)
+   // Trace only the existing list stem, ending at the selected elbow.
+   const lit=active&&i<=chosen
+   stroke(a,y-rh/2,a,y,lit?pathColor:orange,lit?2:1.4)
+   if(shown[i+1]?.node.parent===node.parent){
+    stroke(a,y,a,y+rh/2,lit&&!on?pathColor:orange,lit&&!on?2:1.4)
+   }
    stroke(a,y,start-1,y,on?pathColor:orange,on?2:1.4)
   }
   if(on)rect(start-1,y-rh/2,right-start+1,rh,hot)
@@ -475,7 +472,7 @@ function gallery(){
  const gap=narrow?14:19
  const cols=narrow?1:Math.max(2,Math.round(gw/[240,279,350,205][prefs[0]]))
  const cw=(gw-gap*(cols-1))/cols,area=bottom-gy-6
- const cap=1.2*Math.min(24*fontScale,cw/10)
+ const cap=Math.min(24*fontScale,cw/10)
  const captionH=Math.ceil(cap*2.12+8)
  const lines=Math.max(1,Math.floor(area/(cw*.47+captionH)))
  const pitch=Math.min(area/lines,cw*9/16+captionH),ch=pitch-captionH
@@ -530,14 +527,14 @@ function gallery(){
     const meta=v.ep?'E'+pad(v.ep):v.min+'m'
     const mw=mark*(.55+meta.length*.48)
     rect(a+cw-6-mw,b+6,mw,mark,'#100d10df')
-    label(meta,a+cw-6-mw/2,b+6+mark/2,mark*.74,'#fff6d0',mw-6,'center')
+    label(meta,a+cw-6-mw/2,b+6+mark/2,mark*.74,gold,mw-6,'center')
    }
    const overlay=node.children?null:v.channel||((group===recent||group===recommended)?v.show:null)
    if(overlay){
     const fade=c.createLinearGradient(0,b+ch*.52,0,b+ch)
     fade.addColorStop(0,'#0000');fade.addColorStop(1,'#050202ed')
     rect(a,b+ch*.52,cw,ch*.48,fade)
-    label(overlay.toUpperCase(),a+cw/2,b+ch-mark*.66,Math.min(24*fontScale,cw*.1),gold,cw-14,'center')
+    label(overlay.toUpperCase(),a+cw/2,b+ch-mark*.66,1.1*Math.min(24*fontScale,cw*.1),gold,cw-14,'center')
    }
    if(node.v&&v.pos){rect(a,b+ch-4,cw,4,'#41251b');rect(a,b+ch-4,cw*v.pos/(60*v.min),4,hot)}
   }else{
