@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="120" height="200" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd"
+viewBox="0 0 20.81 34.76"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:xodm="http://www.corel.com/coreldraw/odm/2003">
+ <g id="Objects">
+  <metadata id="CorelCorpID_0Corel-Layer"/>
+  <g id="_1598922133264">
+   <rect fill="#FFBF00" x="3.47" y="0" width="3.47" height="34.76"/>
+   <polygon fill="#FFBF00" points="3.47,3.47 3.47,0 17.34,0 20.81,3.47 "/>
+   <rect fill="#FFBF00" transform="matrix(4.79815E-15 -0.453992 0.181168 1.20238E-14 3.46784 24.2748)" width="7.64" height="76.57"/>
+   <g>
+    <rect fill="#FFFF30" transform="matrix(3.59861E-15 -0.453992 0.135876 1.20238E-14 3.46784 20.807)" width="7.64" height="76.57"/>
+    <polygon fill="#FFFF30" points="3.47,0 3.47,34.76 -0,31.29 -0,3.47 "/>
+   </g>
+   <rect fill="#FFBF00" x="13.87" y="6.94" width="3.47" height="17.34"/>
+   <g>
+    <rect fill="#D36123" transform="matrix(4.79815E-15 -0.453992 0.181168 1.20238E-14 6.93567 6.93569)" width="7.64" height="76.57"/>
+    <polygon fill="#D36123" points="17.34,3.47 20.81,3.47 20.81,20.81 17.34,24.27 "/>
+   </g>
+  </g>
+ </g>
+</svg>

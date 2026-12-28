@@ -1,0 +1,270 @@
+{
+  "clock": "19:39",
+  "total": 36,
+  "items": [
+    {
+      "title": "She",
+      "source": "jellyfin",
+      "overlay": "NCIS S16",
+      "episode": 13,
+      "durationSeconds": 3600,
+      "resumeSeconds": 1548,
+      "atlasRect": [
+        0,
+        0,
+        320,
+        180
+      ],
+      "imageRect": [
+        570.96,
+        219.2,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": "https://www.tvmaze.com/episodes/1588646/ncis-16x13-she",
+      "stillUrl": "https://static.tvmaze.com/uploads/images/medium_landscape/183/459473.jpg"
+    },
+    {
+      "title": "Building a lunar base",
+      "source": "youtube",
+      "overlay": "Lunar Workshop",
+      "episode": null,
+      "durationSeconds": 720,
+      "resumeSeconds": 213,
+      "atlasRect": [
+        320,
+        0,
+        320,
+        180
+      ],
+      "imageRect": [
+        902.22,
+        219.2,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": null,
+      "stillUrl": null
+    },
+    {
+      "title": "Killshot",
+      "source": "jellyfin",
+      "overlay": "NCIS: Los Angeles S01",
+      "episode": 5,
+      "durationSeconds": 3600,
+      "resumeSeconds": 2592,
+      "atlasRect": [
+        640,
+        0,
+        320,
+        180
+      ],
+      "imageRect": [
+        1233.48,
+        219.2,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": "https://www.tvmaze.com/episodes/3974/ncis-los-angeles-1x05-killshot",
+      "stillUrl": "https://static.tvmaze.com/uploads/images/medium_landscape/77/192728.jpg"
+    },
+    {
+      "title": "Enter Sandman",
+      "source": "jellyfin",
+      "overlay": "NCIS: Origins S01",
+      "episode": 1,
+      "durationSeconds": 3600,
+      "resumeSeconds": 540,
+      "atlasRect": [
+        960,
+        0,
+        320,
+        180
+      ],
+      "imageRect": [
+        1564.74,
+        219.2,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": "https://www.tvmaze.com/episodes/2918905/ncis-origins-1x01-enter-sandman",
+      "stillUrl": "https://static.tvmaze.com/uploads/images/medium_landscape/539/1348634.jpg"
+    },
+    {
+      "title": "Orbital freight",
+      "source": "jellyfin",
+      "overlay": null,
+      "episode": null,
+      "durationSeconds": 5400,
+      "resumeSeconds": 2021,
+      "atlasRect": [
+        0,
+        180,
+        320,
+        180
+      ],
+      "imageRect": [
+        570.96,
+        484.034,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": null,
+      "stillUrl": null
+    },
+    {
+      "title": "Brothers in Arms",
+      "source": "jellyfin",
+      "overlay": "NCIS: Sydney S01",
+      "episode": 3,
+      "durationSeconds": 3600,
+      "resumeSeconds": 2124,
+      "atlasRect": [
+        320,
+        180,
+        320,
+        180
+      ],
+      "imageRect": [
+        902.22,
+        484.034,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": "https://www.tvmaze.com/episodes/2639835/ncis-sydney-1x03-brothers-in-arms",
+      "stillUrl": "https://static.tvmaze.com/uploads/images/medium_landscape/489/1224979.jpg"
+    },
+    {
+      "title": "Radio astronomy",
+      "source": "youtube",
+      "overlay": "Deep Sky Lab",
+      "episode": null,
+      "durationSeconds": 1080,
+      "resumeSeconds": 64,
+      "atlasRect": [
+        640,
+        180,
+        320,
+        180
+      ],
+      "imageRect": [
+        1233.48,
+        484.034,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": null,
+      "stillUrl": null
+    },
+    {
+      "title": "Pilot",
+      "source": "jellyfin",
+      "overlay": "NCIS: New York S01",
+      "episode": 1,
+      "durationSeconds": 3600,
+      "resumeSeconds": 2916,
+      "atlasRect": [
+        960,
+        180,
+        320,
+        180
+      ],
+      "imageRect": [
+        1564.74,
+        484.034,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": "https://www.tvmaze.com/episodes/3667885/ncis-new-york-1x01-pilot",
+      "stillUrl": "https://static.tvmaze.com/uploads/images/medium_landscape/644/1611962.jpg"
+    },
+    {
+      "title": "Clean Slate",
+      "source": "jellyfin",
+      "overlay": "NCIS S24",
+      "episode": 2,
+      "durationSeconds": 3600,
+      "resumeSeconds": 1008,
+      "atlasRect": [
+        0,
+        360,
+        320,
+        180
+      ],
+      "imageRect": [
+        570.96,
+        748.867,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": "https://www.tvmaze.com/episodes/3767917/ncis-24x02-clean-slate",
+      "stillUrl": "https://static.tvmaze.com/uploads/images/medium_landscape/646/1615087.jpg"
+    },
+    {
+      "title": "Second sun",
+      "source": "jellyfin",
+      "overlay": null,
+      "episode": null,
+      "durationSeconds": 5940,
+      "resumeSeconds": 3742,
+      "atlasRect": [
+        320,
+        360,
+        320,
+        180
+      ],
+      "imageRect": [
+        902.22,
+        748.867,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": null,
+      "stillUrl": null
+    },
+    {
+      "title": "...and Executioner",
+      "source": "jellyfin",
+      "overlay": "NCIS S16",
+      "episode": 22,
+      "durationSeconds": 3600,
+      "resumeSeconds": 684,
+      "atlasRect": [
+        640,
+        360,
+        320,
+        180
+      ],
+      "imageRect": [
+        1233.48,
+        748.867,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": "https://www.tvmaze.com/episodes/1630953/ncis-16x22-and-executioner",
+      "stillUrl": "https://static.tvmaze.com/uploads/images/medium_landscape/195/488613.jpg"
+    },
+    {
+      "title": "Inside the airlock",
+      "source": "youtube",
+      "overlay": "Lunar Workshop",
+      "episode": null,
+      "durationSeconds": 60,
+      "resumeSeconds": 31,
+      "atlasRect": [
+        960,
+        360,
+        320,
+        180
+      ],
+      "imageRect": [
+        1564.74,
+        748.867,
+        307.26,
+        172.834
+      ],
+      "episodeUrl": null,
+      "stillUrl": null
+    }
+  ]
+}
