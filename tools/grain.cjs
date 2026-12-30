@@ -1,9 +1,10 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
-const els={},shaders=[]
+const els={},shaders=[],phases=[]
 let draws=0
 const gl=new Proxy({
  getExtension:()=>true,getParameter:()=>8192,getShaderParameter:()=>true,getProgramParameter:()=>true,
  isContextLost:()=>false,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,createProgram:()=>({}),
+ getUniformLocation:(_,key)=>key,uniform1f(key,v){if(key==='phase')phases.push(v)},
  shaderSource:(_,s)=>shaders.push(s),drawArrays:()=>draws++
 },{get:(obj,k)=>obj[k]??(()=>({}))})
 class Element{
@@ -20,6 +21,7 @@ for(const file of ['grain.js','lab.js'])vm.runInContext(fs.readFileSync('docs/no
 setImmediate(()=>{
  for(let t=0;t<1000;t+=4)next(t)
  assert.equal(draws,24)
+ assert.equal(new Set(phases).size,24)
  vm.runInContext(`
  assert.equal($('#films').children.length,9)
  assert.equal(sampleId,'679')
@@ -41,8 +43,12 @@ setImmediate(()=>{
  compare(false);assert(raw.hidden)
  `,box)
  next(1000)
+ const frozenPhase=phases.at(-1)
+ vm.runInContext('dirty=true',box)
+ next(1050)
+ assert.equal(phases.at(-1),frozenPhase)
  const paused=draws
- for(let t=1004;t<2000;t+=4)next(t)
+ for(let t=1054;t<2000;t+=4)next(t)
  assert.equal(draws,paused)
  for(const rate of [1,8,12,18,24,30,60,90,120]){
   vm.runInContext('preset("classic",{rate:'+rate+'});assert.equal(parseSettings(exportText()).values.rate,'+rate+')',box)

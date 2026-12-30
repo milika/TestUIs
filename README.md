@@ -76,7 +76,7 @@ The six WebGL passes and seven tube profiles come from [Zoki’s Lola Retro](htt
 
 ## Film Grain Lab
 
-[Open the grain-only image tuner](https://milika.github.io/TestUIs/noise/). WebGL 2 runs [Matt DesLauriers’ glsl-film-grain](https://github.com/mattdesl/glsl-film-grain) 1.0.4 with glsl-noise 0.0.0. The shader includes the original grain function and its two noise dependencies, with common helpers deduplicated. See [grain license](docs/noise/LICENSE-grain.txt) and [noise license](docs/noise/LICENSE-noise.txt).
+[Open the grain-only image tuner](https://milika.github.io/TestUIs/noise/). WebGL 2 runs [Matt DesLauriers’ glsl-film-grain](https://github.com/mattdesl/glsl-film-grain) 1.0.4 with glsl-noise 0.0.0. The grain function uses a distinct seeded XY sampling origin for each exposure, with shared helpers deduplicated across its two noise dependencies. The lab starts in motion on page load. Importing a frozen preset restores its still frame. See [grain license](docs/noise/LICENSE-grain.txt) and [noise license](docs/noise/LICENSE-noise.txt).
 
 Load, drop or paste a photo. F toggles fullscreen, O shows the original, C enables the draggable comparison and P freezes the pattern. Motion → Frame rate defaults to 24 fps and offers 1, 8, 12, 18, 24, 30, 60, 90 and 120 fps. The display shows measured / selected fps. Actual speed depends on refresh rate and GPU performance. Output is limited to 8,294,400 pixels. Size uses output pixels. The five profiles are creative starting points. Freeze before exporting to share an exact grain frame. Copy settings or save JSON, then use Import to apply it to the current image. Settings include dimensions, seed, frame and optional sample ID. Personal image data and filenames remain local. Test with node tools/grain.cjs.
 

@@ -195,7 +195,7 @@ $('#apply').onclick=()=>{
  catch(e){$('#message').textContent=e instanceof SyntaxError?'Invalid JSON. Paste the complete settings.':e.message}
 }
 function init(){
- try{const data=parseSettings(localStorage.getItem(key));preset(data.preset,data.values,data.frozen,data.frame)}catch{preset('classic')}
+ try{const data=parseSettings(localStorage.getItem(key));preset(data.preset,data.values,false,data.frame)}catch{preset('classic')}
  openImage()
 }
 // Throttle the grain clock to the selected rate. Keep slow-rate controls responsive.

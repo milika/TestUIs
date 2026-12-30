@@ -13,6 +13,7 @@ void main(){
 }`
 const fragment=`#version 300 es
 precision highp float;
+precision highp int;
 in vec2 uv;
 uniform sampler2D photo;
 uniform vec2 outputSize;
@@ -212,8 +213,21 @@ float pnoise(vec3 P, vec3 rep)
 
 
 
+// The periodic lattice repeats every one unit in Z. Changing Z alone
+// leaves a fixed grain pattern. Select a fresh XY origin per exposure,
+// independent of the photo's sampling coordinates and reproducible on freeze.
+vec2 grainOrigin(float exposure) {
+    uvec2 bits = floatBitsToUint(exposure) ^ uvec2(0x639a4d71u, 0x3c6ef372u);
+    bits ^= bits >> 16u;
+    bits *= 0x7feb352du;
+    bits ^= bits >> 15u;
+    bits *= 0x846ca68bu;
+    bits ^= bits >> 16u;
+    return vec2(bits >> 8u) * (289.0 / 16777216.0);
+}
+
 float grain(vec2 texCoord, vec2 resolution, float frame, float multiplier) {
-    vec2 mult = texCoord * resolution;
+    vec2 mult = texCoord * resolution + grainOrigin(frame);
     float offset = snoise(vec3(mult / multiplier, frame));
     float n1 = pnoise(vec3(mult, offset), vec3(1.0/texCoord * resolution, 1.0));
     return n1 / 2.0 + 0.5;
