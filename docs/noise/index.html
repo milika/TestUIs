@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoliView · Film Grain</title>
+<link rel="stylesheet" href="lab.css">
+</head><body>
+<header><img src="../v2/assets/poliview.svg" alt=""><h1>POLIVIEW <span>//</span> GRAIN LAB</h1><a href="https://github.com/mattdesl/glsl-film-grain" target="_blank" rel="noopener">GLSL FILM GRAIN ↗</a></header>
+<main>
+<section aria-label="Image preview">
+<div class="bar"><button id="open" class="primary">+ Load image</button><input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp"><span id="name">Aliens</span><button id="pause" aria-pressed="false">Freeze <kbd>P</kbd></button></div>
+<div id="screen"><canvas id="tv" aria-label="Filtered image"></canvas><img id="raw" alt="Original" hidden>
+<button id="exit" aria-label="Exit fullscreen">Exit ×</button>
+<div id="notice" role="alert" hidden></div></div>
+<div class="bar modes"><button id="original" aria-pressed="false">Original <kbd>O</kbd></button><button id="split" aria-pressed="false">Split <kbd>C</kbd></button><button id="full">Fullscreen <kbd>F</kbd></button></div>
+<div class="bar stat"><span id="sizes"></span><span id="fps"></span></div>
+<div id="films" role="group" aria-label="Film examples"></div>
+<p id="help">Drop or paste an image to test it locally.</p>
+</section>
+<aside>
+<div class="bar"><h2>Film grain</h2><button id="reset">Reset</button></div>
+<select aria-label="Preset" id="preset"></select>
+<div id="groups"></div>
+<div class="share"><button id="copy" class="primary">Copy settings</button><button id="save">Save JSON</button><button id="load">Import</button></div>
+<p id="status" role="status">Share the settings text or JSON file. Images stay local.</p>
+</aside></main>
+<dialog><form method="dialog"><div class="bar"><h2>Settings JSON</h2><button>Close ×</button></div></form>
+<textarea id="json" spellcheck="false" aria-label="Settings JSON" placeholder="Paste settings here or open a JSON file"></textarea>
+<div class="bar"><button id="browse">Open file</button><input type="file" id="config" hidden accept=".json,application/json"><button id="apply" class="primary">Apply settings</button></div>
+<p id="message" role="alert"></p></dialog>
+<script>window.addEventListener('error',e=>{const box=document.querySelector('#notice');box.hidden=false;box.textContent=e.message||'Could not start the preview. Reload to retry.'})</script>
+<script src="grain.js"></script><script src="lab.js"></script>
+</body></html>

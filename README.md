@@ -73,3 +73,17 @@ V2 includes [VCR HD Vector](https://fontstruct.com/fontstructions/show/1976590/v
 Copy settings into a message or send the downloaded JSON. Import accepts pasted text and files. Settings are remembered locally. The export records the active parameter values, image dimensions, processed raster, preview output and last fullscreen output. For visual matching use the same image and physical output resolution. No image bytes or filenames are in the settings.
 
 The six WebGL passes and seven tube profiles come from [Zoki’s Lola Retro](https://github.com/zoran123456/lola-retro/blob/f18b4190d853ca2024430f0c57d03ef74c368bb6/web/lola-retro.html) under the [MIT license](docs/crt/LICENSE-lola.txt). This host adds a flat PoliView RGB profile, selectable raster height, corner radius and aspect-preserving still-image framing. Input defaults to a maximum of 540 lines, with Native capped at 1920 × 1080 for memory use. Preview rendering is capped at 8,294,400 pixels. Color phase and RF noise can evolve in time. Run `node tools/lola.cjs` for the preset and renderer wiring tests with a simulated WebGL context.
+
+## Film Grain Lab
+
+[Open the grain-only image tuner](https://milika.github.io/TestUIs/noise/). WebGL 2 runs [Matt DesLauriers’ glsl-film-grain](https://github.com/mattdesl/glsl-film-grain) 1.0.4 with glsl-noise 0.0.0. The shader includes the original grain function and its two noise dependencies, with common helpers deduplicated. See [grain license](docs/noise/LICENSE-grain.txt) and [noise license](docs/noise/LICENSE-noise.txt).
+
+Load, drop or paste a photo. F toggles fullscreen, O shows the original, C enables the draggable comparison and P freezes the pattern. Output is limited to 24 draws per second and 8,294,400 pixels. Size uses output pixels. The five profiles are creative starting points. Freeze before exporting to share an exact grain frame. Copy settings or save JSON, then use Import to apply it to the current image. Settings include dimensions, seed, frame and optional sample ID. Personal image data and filenames remain local. Test with node tools/grain.cjs.
+
+Examples are TMDB backdrops for visual comparison. Their specific disc transfers and processing histories are unverified. Images belong to their respective owners.
+
+- [Aliens](https://image.tmdb.org/t/p/original/gXUdQLbo6eqaTby2cEjFQW1jyVV.jpg)
+- [Terminator 2](https://image.tmdb.org/t/p/original/9XGsojvtszYM1tnh6gERmOa29De.jpg)
+- [Predator](https://image.tmdb.org/t/p/original/bSzdLYOKjXZRycUey8lvQrDzDRB.jpg)
+- [The Abyss](https://image.tmdb.org/t/p/original/zn7sZdHsKl0RasCRk7YLXV1HUTa.jpg)
+- [True Lies](https://image.tmdb.org/t/p/original/pmsQRQ6EnFG8wA4Mja6UU7SEgPF.jpg)

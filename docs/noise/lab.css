@@ -1,0 +1,10 @@
+@import url("../crt/lab.css");
+#films{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.65rem;margin-top:1rem}
+#films button{background:transparent;border:none;text-align:left;color:var(--gold);padding:0;line-height:1.25}
+#films button[aria-pressed=true],#films button:hover{color:var(--hot)}
+#films img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:.45rem;outline:1px solid var(--line)}
+#films button[aria-pressed=true] img{outline:3px solid var(--hot)}
+#screen{height:min(54vh,calc((100vw - clamp(350px,29vw,555px) - 3 * var(--gap)) * .5625))}
+#fps{text-align:right}
+@media(max-width:850px){#screen{height:min(32dvh,56vw)}#films{font-size:.8rem;gap:.45rem}#films button{align-self:start}header a{max-width:7rem;text-align:right}}
+@media(max-height:600px){section{position:static}#screen{height:56vw}}
