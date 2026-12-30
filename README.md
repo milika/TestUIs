@@ -65,3 +65,11 @@ CRT Off bypasses rendering; Low composites the CRT output at 50% opacity; High u
 Edit tools/tv.js and run `python tools/tv.py` to generate docs/v2/index.html from the V1 shell. Test with `node tools/tv.cjs` and @napi-rs/canvas.
 
 V2 includes [VCR HD Vector](https://fontstruct.com/fontstructions/show/1976590/vcr-hd-vector) by someguywhomak under the [SIL Open Font License 1.1](fonts/LICENSE-vcr-hd-vector.txt). Select it in Settings → Font after Vector Waves. The default remains VCR OSD Mono.
+
+## CRT Lab
+
+[Open the image tuner](https://milika.github.io/TestUIs/crt/). Requires WebGL 2. Drop, paste or select a still image. F toggles fullscreen, O toggles the original file and C enables a draggable split with the unfiltered raster on the left. Esc exits fullscreen. On devices without the fullscreen API the preview fills the available page.
+
+Copy settings into a message or send the downloaded JSON. Import accepts pasted text and files. Settings are remembered locally. The export records the active parameter values, image dimensions, processed raster, preview output and last fullscreen output. For visual matching use the same image and physical output resolution. No image bytes or filenames are in the settings.
+
+The six WebGL passes and seven tube profiles come from [Zoki’s Lola Retro](https://github.com/zoran123456/lola-retro/blob/f18b4190d853ca2024430f0c57d03ef74c368bb6/web/lola-retro.html) under the [MIT license](docs/crt/LICENSE-lola.txt). This host adds a flat PoliView RGB profile, selectable raster height, corner radius and aspect-preserving still-image framing. Input defaults to a maximum of 540 lines, with Native capped at 1920 × 1080 for memory use. Preview rendering is capped at 8,294,400 pixels. Color phase and RF noise can evolve in time. Run `node tools/lola.cjs` for the preset and renderer wiring tests with a simulated WebGL context.
