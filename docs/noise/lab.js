@@ -6,11 +6,12 @@ const base={strength:.32,grainSize:1.3,textureScale:2.5,chroma:.15,shadows:.7,mi
 const PRESETS={fine:{v:{grainSize:1,strength:.18}},classic:{v:{}},rough:{v:{grainSize:2.35,strength:.46,textureScale:3.8}},mono:{v:{grainSize:1.55,chroma:0,strength:.37,blendMode:1}},color:{v:{chroma:.55,grainSize:1.6,strength:.35,textureScale:2}}}
 const state={...base,compare:false,split:.5}
 const clamp=(x,min,max)=>Math.max(min,Math.min(x,max))
-const films=[['679','Aliens'],['280','Terminator 2'],['106','Predator'],['2756','The Abyss'],['36955','True Lies']]
+const films=[['679','Aliens'],['280','Terminator 2'],['106','Predator'],['2756','The Abyss'],['36955','True Lies'],
+ ['438631','Dune'],['414906','The Batman'],['872585','Oppenheimer'],['346698','Barbie']]
 const groups={
  'Grain':[['strength','Amount',0,1,.01],['grainSize','Size (px)',.5,6,.05],['textureScale','Texture scale',.5,8,.1],['chroma','Color variation',0,1,.01],['blendMode','Blend',[[0,'Soft light'],[1,'Overlay'],[2,'Additive']]]],
  'Tonal response':[['shadows','Shadows',0,1.5,.01],['midtones','Midtones',0,1.5,.01],['highlights','Highlights',0,1.5,.01]],
- 'Motion':[['rate','Frame rate',[[24,'24 fps'],[18,'18 fps'],[12,'12 fps'],[8,'8 fps'],[1,'1 fps']]],['seed','Seed',0,999,1]]
+ 'Motion':[['rate','Frame rate',[1,8,12,18,24,30,60,90,120].map(rate=>[rate,rate+' fps'])],['seed','Seed',0,999,1]]
 }
 let dirty=true,lastTick=-1,frame=0,frozen=false,sampleId=null
 const fields=Object.values(groups).flat(),controls={},key='poliview.grain.v1'
@@ -28,7 +29,7 @@ for(const [title,entries] of Object.entries(groups)){
   label.append(input);section.append(label);controls[k]={input,out}
   input.oninput=()=>{
    state[k]=pick?min.find(o=>String(o[0])===input.value)[0]:Number(input.value)
-   if(k==='rate')lastTick=-1
+   if(k==='rate'){lastTick=-1;lastDraw=-1;frames=0;since=performance.now()}
    changed(k)
   }
  }
@@ -117,11 +118,21 @@ async function openImage(file,id=films[0][0]){
  }catch{if(token===serial)say('Could not read that image. Try a PNG or JPEG.')}
  finally{if(file&&sourceURL!==url)URL.revokeObjectURL(url)}
 }
+function filmGroup(modern){
+ $('#classic').setAttribute('aria-pressed',!modern)
+ $('#modern').setAttribute('aria-pressed',modern)
+ for(const button of $('#films').children)button.hidden=(button.dataset.era==='modern')!==modern
+ $('#films').style.gridTemplateColumns='repeat('+(modern?4:5)+',minmax(0,1fr))'
+}
+$('#classic').onclick=()=>filmGroup(false)
+$('#modern').onclick=()=>filmGroup(true)
 for(const [id,title] of films){
  const button=document.createElement('button'),thumb=document.createElement('img')
- thumb.alt='';thumb.src=id+'.jpg';button.dataset.film=id
+ button.dataset.era=Number(id)>100000?'modern':'classic'
+ thumb.alt='';thumb.loading='lazy';thumb.src=id+'.jpg';button.dataset.film=id
  button.append(thumb,title);button.onclick=()=>openImage(null,id);$('#films').append(button)
 }
+filmGroup(false)
 $('#open').onclick=()=>$('#file').click()
 $('#file').onchange=e=>{if(e.target.files[0])openImage(e.target.files[0]);e.target.value=''}
 window.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('over')})
@@ -187,19 +198,19 @@ function init(){
  try{const data=parseSettings(localStorage.getItem(key));preset(data.preset,data.values,data.frozen,data.frame)}catch{preset('classic')}
  openImage()
 }
-// Use a single 24 Hz timebase, even during slider or split drags.
+// Throttle the grain clock to the selected rate. Keep slow-rate controls responsive.
 // Drop missed frames rather than issuing catch-up draws.
 let frames=0,since=0,lastDraw=-1
 function animate(now){
- const slot=Math.floor(now*24/1000)
- const tick=Math.floor(now*state.rate/1000)
+ const slot=Math.floor(now*Math.max(24,state.rate)/1000+1e-7)
+ const tick=Math.floor(now*state.rate/1000+1e-7)
  if(image&&!original&&!gl.isContextLost()&&slot!==lastDraw&&(dirty||(!frozen&&tick!==lastTick))){
   if(!frozen&&lastTick!==-1&&tick!==lastTick)frame++
   lastTick=tick;lastDraw=slot;dirty=false
   renderFrame(frame);frames++
  }
  if(now-since>=1000){
-  $('#fps').textContent=original?'ORIGINAL':frozen?'FROZEN':Math.min(24,Math.round(frames*1000/(now-since)))+' FPS'
+  $('#fps').textContent=original?'ORIGINAL':frozen?'FROZEN':Math.round(frames*1000/(now-since))+' / '+state.rate+' FPS'
   since=now;frames=0
  }
  requestAnimationFrame(animate)

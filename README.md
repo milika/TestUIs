@@ -78,7 +78,7 @@ The six WebGL passes and seven tube profiles come from [Zoki’s Lola Retro](htt
 
 [Open the grain-only image tuner](https://milika.github.io/TestUIs/noise/). WebGL 2 runs [Matt DesLauriers’ glsl-film-grain](https://github.com/mattdesl/glsl-film-grain) 1.0.4 with glsl-noise 0.0.0. The shader includes the original grain function and its two noise dependencies, with common helpers deduplicated. See [grain license](docs/noise/LICENSE-grain.txt) and [noise license](docs/noise/LICENSE-noise.txt).
 
-Load, drop or paste a photo. F toggles fullscreen, O shows the original, C enables the draggable comparison and P freezes the pattern. Output is limited to 24 draws per second and 8,294,400 pixels. Size uses output pixels. The five profiles are creative starting points. Freeze before exporting to share an exact grain frame. Copy settings or save JSON, then use Import to apply it to the current image. Settings include dimensions, seed, frame and optional sample ID. Personal image data and filenames remain local. Test with node tools/grain.cjs.
+Load, drop or paste a photo. F toggles fullscreen, O shows the original, C enables the draggable comparison and P freezes the pattern. Motion → Frame rate defaults to 24 fps and offers 1, 8, 12, 18, 24, 30, 60, 90 and 120 fps. The display shows measured / selected fps. Actual speed depends on refresh rate and GPU performance. Output is limited to 8,294,400 pixels. Size uses output pixels. The five profiles are creative starting points. Freeze before exporting to share an exact grain frame. Copy settings or save JSON, then use Import to apply it to the current image. Settings include dimensions, seed, frame and optional sample ID. Personal image data and filenames remain local. Test with node tools/grain.cjs.
 
 Examples are TMDB backdrops for visual comparison. Their specific disc transfers and processing histories are unverified. Images belong to their respective owners.
 
@@ -87,3 +87,7 @@ Examples are TMDB backdrops for visual comparison. Their specific disc transfers
 - [Predator](https://image.tmdb.org/t/p/original/bSzdLYOKjXZRycUey8lvQrDzDRB.jpg)
 - [The Abyss](https://image.tmdb.org/t/p/original/zn7sZdHsKl0RasCRk7YLXV1HUTa.jpg)
 - [True Lies](https://image.tmdb.org/t/p/original/pmsQRQ6EnFG8wA4Mja6UU7SEgPF.jpg)
+- [Dune (2021)](https://image.tmdb.org/t/p/original/h3HsfV8Kn9Sz2QWUYYdP5ya23hx.jpg)
+- [The Batman (2022)](https://image.tmdb.org/t/p/original/IYUD7rAIXzBM91TT3Z5fILUS7n.jpg)
+- [Oppenheimer (2023)](https://image.tmdb.org/t/p/original/ycnO0cjsAROSGJKuMODgRtWsHQw.jpg)
+- [Barbie (2023)](https://image.tmdb.org/t/p/original/iGdHtZBjpBkmSAgkvUeniIfI8ME.jpg)

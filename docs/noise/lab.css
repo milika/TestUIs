@@ -8,3 +8,9 @@
 #fps{text-align:right}
 @media(max-width:850px){#screen{height:min(32dvh,56vw)}#films{font-size:.8rem;gap:.45rem}#films button{align-self:start}header a{max-width:7rem;text-align:right}}
 @media(max-height:600px){section{position:static}#screen{height:56vw}}
+
+.eras{display:flex;gap:.5rem;margin-top:.8rem}
+.eras button{padding:.35rem .7rem}
+#films{margin-top:.65rem}
+#films button[hidden]{display:none}
+@media(max-width:850px){.stat{flex-wrap:wrap;gap:.2rem}.eras button{padding:.32rem .6rem}}

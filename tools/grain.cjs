@@ -21,15 +21,19 @@ setImmediate(()=>{
  for(let t=0;t<1000;t+=4)next(t)
  assert.equal(draws,24)
  vm.runInContext(`
- assert.equal($('#films').children.length,5)
+ assert.equal($('#films').children.length,9)
  assert.equal(sampleId,'679')
+ filmGroup(true)
+ assert.equal($('#films').children.filter(e=>!e.hidden).length,4)
+ filmGroup(false)
+ assert.equal($('#films').children.filter(e=>!e.hidden).length,5)
  for(const id of Object.keys(names)){
   preset(id);freeze(true)
   const saved=exportText(),parsed=parseSettings(saved)
   preset(parsed.preset,parsed.values,parsed.frozen,parsed.frame)
   assert.equal(exportText(),saved)
  }
- const bad=settings();bad.parameters.rate=60
+ const bad=settings();bad.parameters.rate=121
  assert.throws(()=>parseSettings(JSON.stringify(bad)))
  assert.throws(()=>parseSettings('{}'))
  compare(true);assert(state.compare)
@@ -40,7 +44,17 @@ setImmediate(()=>{
  const paused=draws
  for(let t=1004;t<2000;t+=4)next(t)
  assert.equal(draws,paused)
+ for(const rate of [1,8,12,18,24,30,60,90,120]){
+  vm.runInContext('preset("classic",{rate:'+rate+'});assert.equal(parseSettings(exportText()).values.rate,'+rate+')',box)
+  const start=draws
+  for(let i=0;i<240;i++)next(3000+i*1000/240)
+  assert.equal(draws-start,rate)
+ }
+ vm.runInContext('preset("classic",{rate:120})',box)
+ const before=draws
+ for(let i=0;i<60;i++)next(5000+i*1000/60)
+ assert.equal(draws-before,60)
  assert.equal(shaders.length,2)
  if(process.env.DUMP)shaders.forEach((s,i)=>fs.writeFileSync('/tmp/grain-'+i,s))
- console.log('Five samples, presets, freeze, imports, comparisons and 24 fps cap passed')
+ console.log('Nine samples, presets, freeze, imports, comparisons and 1–120 fps timing passed')
 })
